@@ -36,7 +36,8 @@ class DdlRepository(
     }
 
     suspend fun setDone(id: Long, done: Boolean) {
-        if (!dao.setCompletion(id, done, clock())) return
+        val title = if (done) dao.byId(id)?.title.orEmpty() else ""
+        if (!dao.setCompletion(id, done, clock(), title)) return
         if (done) scheduler.cancelAll(id) else rescheduleFor(id)
         onChanged?.invoke()
     }
