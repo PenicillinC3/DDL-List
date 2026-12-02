@@ -46,9 +46,9 @@ interface DdlDao {
     suspend fun deleteCompletion(ddlId: Long)
 
     @Transaction
-    suspend fun setCompletion(id: Long, done: Boolean, completedAt: Long): Boolean {
+    suspend fun setCompletion(id: Long, done: Boolean, completedAt: Long, title: String): Boolean {
         if (updateDone(id, done) == 0) return false
-        if (done) saveCompletion(DdlCompletion(id, completedAt)) else deleteCompletion(id)
+        if (done) saveCompletion(DdlCompletion(id, completedAt, title)) else deleteCompletion(id)
         return true
     }
 }

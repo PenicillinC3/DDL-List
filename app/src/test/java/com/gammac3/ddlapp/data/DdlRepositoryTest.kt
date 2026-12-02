@@ -110,7 +110,7 @@ class DdlRepositoryTest {
         repo.setDone(id, true)
         repo.delete(id)
 
-        assertEquals(listOf(DdlCompletion(id, now)), dao.observeCompletionEvents().first())
+        assertEquals(listOf(DdlCompletion(id, now, "t")), dao.observeCompletionEvents().first())
     }
 
     @Test

@@ -40,4 +40,35 @@ class DdlStatisticsTest {
         assertEquals(0, stats.weekCount)
         assertEquals(0, stats.monthCount)
     }
+
+    @Test
+    fun `accumulates all-time totals across years`() {
+        val today = LocalDate.of(2026, 12, 2)
+        val events = listOf(
+            today.atTime(9, 0).atZone(zone).toInstant().toEpochMilli(),
+            today.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
+            today.minusDays(1).atTime(9, 0).atZone(zone).toInstant().toEpochMilli(),
+            today.minusYears(2).atTime(9, 0).atZone(zone).toInstant().toEpochMilli(),
+        )
+
+        val stats = DdlStatistics.calculate(events, today, zone)
+
+        assertEquals(4, stats.allCount)
+        assertEquals(2, stats.allDays.getValue(today))
+        assertEquals(3, stats.yearCount)
+    }
+
+    @Test
+    fun `heat levels use fixed thresholds regardless of the year maximum`() {
+        // 绝对阈值：0 / 1–2 / 3–5 / 6–9 / 10+
+        assertEquals(0, DdlStatistics.heatLevel(0))
+        assertEquals(1, DdlStatistics.heatLevel(1))
+        assertEquals(1, DdlStatistics.heatLevel(2))
+        assertEquals(2, DdlStatistics.heatLevel(3))
+        assertEquals(2, DdlStatistics.heatLevel(5))
+        assertEquals(3, DdlStatistics.heatLevel(6))
+        assertEquals(3, DdlStatistics.heatLevel(9))
+        assertEquals(4, DdlStatistics.heatLevel(10))
+        assertEquals(4, DdlStatistics.heatLevel(500))
+    }
 }
