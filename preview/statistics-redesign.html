@@ -52,9 +52,9 @@
 
   .body{padding:16px 20px 26px;display:flex;flex-direction:column;gap:16px}
 
-  .tabs{display:flex;gap:2px;padding:3px;border:1px solid var(--hairline);border-radius:10px}
+  .tabs{display:flex;gap:2px;padding:3px}
   .tab{
-    flex:1;text-align:center;padding:9px 0;border-radius:7px;user-select:none;
+    flex:1;text-align:center;padding:9px 0;border-radius:999px;user-select:none;
     font-family:system-ui,sans-serif;font-size:13px;letter-spacing:.4px;color:var(--muted);
     border:1px solid transparent;
   }
@@ -168,7 +168,7 @@
 </div>
 
 <script>
-  const WEEK = ['一','二','三','四','五','六','日'];
+  const WEEK = ['日','一','二','三','四','五','六'];
   const PERIODS = [
     { key:'week',  tab:'本周', label:'本周完成', name:'本周 · 每日柱状', note:'参考图 1' },
     { key:'month', tab:'本月', label:'本月完成', name:'本月 · 每日柱状', note:'参考图 2' },
