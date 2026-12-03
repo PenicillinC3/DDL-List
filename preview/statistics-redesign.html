@@ -153,7 +153,7 @@
   <header class="page">
     <div>
       <h1>完成统计 · 四屏对照<span class="dot"></span></h1>
-      <p class="sub">四档同时铺开，方便一眼看全：本周 / 本月是每日柱状图，本年（第三屏）是年度热力图，累计是完成偏好。视觉沿用纸与墨：米色纸画布、亮一档纸卡、1dp 细线、零投影，陶土只做记号。</p>
+      <p class="sub">四档同时铺开，方便一眼看全：本周 / 本月是每日柱状图，本年（第三屏）是年度热力图，累计只保留总览。视觉沿用纸与墨：米色纸画布、亮一档纸卡、1dp 细线、零投影，陶土只做记号。</p>
     </div>
     <button class="toggle" id="themeBtn">切换暗色</button>
   </header>
@@ -173,7 +173,7 @@
     { key:'week',  tab:'本周', label:'本周完成', name:'本周 · 每日柱状', note:'参考图 1' },
     { key:'month', tab:'本月', label:'本月完成', name:'本月 · 每日柱状', note:'参考图 2' },
     { key:'year',  tab:'本年', label:'本年完成', name:'本年 · 年度热力图', note:'参考图 3' },
-    { key:'all',   tab:'累计', label:'累计完成', name:'累计 · 完成偏好', note:'参考图 4' },
+    { key:'all',   tab:'累计', label:'累计完成', name:'累计 · 总览', note:'参考图 4' },
   ];
   const demo = {
     week:  { total: 7,  active: 4, best: 3, elapsed: 4, values: [2,0,3,1,0,0,1] },
@@ -243,44 +243,9 @@
     return html;
   }
 
-  function prefHTML(){
-    const counts = [12,9,15,7,11,4,3];
-    const idx = [0,1,2,3,4,5,6];
-    const total = idx.reduce((a,i)=>a+counts[i],0);
-    let top = idx[0]; idx.forEach(i=>{ if(counts[i]>counts[top]) top=i; });
-    const pct = Math.round(counts[top]*100/total);
-    return `
-      <div class="card-head"><div class="txt"><h3>完成偏好</h3><p>按累计完成时间整理</p></div>
-        <div class="glyph"><i style="height:6px"></i><i style="height:10px"></i><i style="height:14px"></i></div></div>
-      <div class="chips"><div class="chip on">全部</div><div class="chip">工作日</div><div class="chip">周末</div></div>
-      <div class="pref-box">
-        <div class="pref-top"><span class="dot"></span><span>最常完成的星期</span><span class="badge">TOP 1 · ${pct}%</span></div>
-        <div class="pref-main"><b>星期${WEEK[top]}</b><span>${counts[top]} 项</span></div>
-      </div>
-      <div class="week-chips">${WEEK.map((w,i)=>`<div class="wchip hot"><em>${w}</em><b>${counts[i]}</b></div>`).join('')}</div>
-      <div class="hint">按累计完成时间统计，工作日为周一至周五。</div>`;
-  }
-
-  function recentHTML(){
-    const rows = [
-      {d:2,m:'12月',t:'数据库课程作业',h:'14:18'},
-      {d:1,m:'12月',t:'提交项目报告',h:'21:40'},
-      {d:28,m:'11月',t:'读完《人类简史》第三部分',h:'09:12'},
-      {d:26,m:'11月',t:'高数第七章习题',h:'23:05'},
-    ];
-    return `
-      <div class="recent-head"><div class="txt"><h3>最近完成</h3><p>按完成时间倒序</p></div>
-        <span class="count-pill">${rows.length} 项</span></div>
-      <div class="recent-list">${rows.map(r=>`
-        <div class="recent-row">
-          <div class="date-tile"><b>${r.d}</b><span>${r.m}</span></div>
-          <div class="what"><b>${r.t}</b><span>${r.h}</span></div>
-        </div>`).join('')}</div>`;
-  }
-
   function chartHTML(p){
     if (p.key === 'all'){
-      return { title:'完成偏好', sub:'按累计完成时间整理', body: prefHTML(), inner:true };
+      return null; // 累计档只保留总览卡
     }
     if (p.key === 'year'){
       return { title:'完成日历', sub:'2026 年，64 天有完成记录', body: heatmapHTML(), inner:false };
@@ -308,23 +273,20 @@
             ${PERIODS.map(q => `<div class="tab ${q.key===p.key?'on':''}">${q.tab}</div>`).join('')}
           </div>
           <div class="card">${heroHTML(p)}</div>
-          <div class="card" data-chart="${p.key}"></div>
-          <div class="card">${recentHTML()}</div>
+          ${p.key === 'all' ? '' : `<div class="card" data-chart="${p.key}"></div>`}
         </div>
       </div>
     </div>`).join('');
 
   PERIODS.forEach(p => {
     const card = document.querySelector(`[data-chart="${p.key}"]`);
+    if (!card) return;
     const c = chartHTML(p);
-    if (c.inner) {
-      card.innerHTML = c.body;
-    } else {
-      card.innerHTML = `
-        <div class="card-head"><div class="txt"><h3>${c.title}</h3><p>${c.sub}</p></div>
-          <div class="glyph"><i style="height:6px"></i><i style="height:10px"></i><i style="height:14px"></i></div></div>
-        ${c.body}`;
-    }
+    if (!c) return;
+    card.innerHTML = `
+      <div class="card-head"><div class="txt"><h3>${c.title}</h3><p>${c.sub}</p></div>
+        <div class="glyph"><i style="height:6px"></i><i style="height:10px"></i><i style="height:14px"></i></div></div>
+      ${c.body}`;
   });
 
   // 热力图默认滚到最近月份

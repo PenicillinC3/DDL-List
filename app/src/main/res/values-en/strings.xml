@@ -40,22 +40,7 @@
     <string name="statistics_selected_day_empty">%1$s · No records</string>
     <string name="statistics_selected_day">%1$s · %2$d completed</string>
     <string name="statistics_day_count">%1$s: %2$d completed</string>
-    <string name="statistics_preference">Completion habits</string>
-    <string name="statistics_preference_sub">Ranked by all-time completions</string>
-    <string name="statistics_pref_all">All</string>
-    <string name="statistics_pref_workday">Weekdays</string>
-    <string name="statistics_pref_weekend">Weekends</string>
-    <string name="statistics_top_weekday">Most productive weekday</string>
-    <string name="statistics_top_count">%1$d items</string>
-    <string name="statistics_top_badge">TOP 1 · %1$d%%</string>
-    <string name="statistics_pref_hint">Based on all-time completion times. Weekdays are Monday to Friday.</string>
-    <string name="statistics_recent">Recently completed</string>
-    <string name="statistics_recent_sub">Newest first</string>
-    <string name="statistics_recent_count">%1$d items</string>
-    <string name="statistics_empty">No completions yet</string>
     <string name="statistics_date_short">MMM d</string>
-    <string name="statistics_datetime_short">MMM d, HH:mm</string>
-    <string name="statistics_untitled">Untitled item</string>
     <string name="export_file_prefix">DDL_List_</string>
 
     <!-- ===== List group headers ===== -->

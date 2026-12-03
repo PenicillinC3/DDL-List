@@ -40,22 +40,7 @@
     <string name="statistics_selected_day_empty">%1$s · 暂无记录</string>
     <string name="statistics_selected_day">%1$s · 完成 %2$d 项</string>
     <string name="statistics_day_count">%1$s：完成 %2$d 项</string>
-    <string name="statistics_preference">完成偏好</string>
-    <string name="statistics_preference_sub">按累计完成时间整理</string>
-    <string name="statistics_pref_all">全部</string>
-    <string name="statistics_pref_workday">工作日</string>
-    <string name="statistics_pref_weekend">周末</string>
-    <string name="statistics_top_weekday">最常完成的星期</string>
-    <string name="statistics_top_count">%1$d 项</string>
-    <string name="statistics_top_badge">TOP 1 · %1$d%%</string>
-    <string name="statistics_pref_hint">按累计完成时间统计，工作日为周一至周五。</string>
-    <string name="statistics_recent">最近完成</string>
-    <string name="statistics_recent_sub">按完成时间倒序</string>
-    <string name="statistics_recent_count">%1$d 项</string>
-    <string name="statistics_empty">还没有完成记录</string>
     <string name="statistics_date_short">M月d日</string>
-    <string name="statistics_datetime_short">M月d日 HH:mm</string>
-    <string name="statistics_untitled">未命名条目</string>
     <string name="export_file_prefix">DDL清单_</string>
 
     <!-- ===== 列表分组头 ===== -->
