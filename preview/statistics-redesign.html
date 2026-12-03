@@ -88,7 +88,7 @@
   .chart.sparse{gap:2px}
   .baseline{height:1px;background:var(--hairline);margin-top:6px}
   .chart-labels{display:flex;gap:6px;margin-top:6px}
-  .chart-labels span{flex:1;text-align:center;font:10px system-ui,sans-serif;color:var(--muted)}
+  .chart-labels span{flex:1;text-align:center;font:10px system-ui,sans-serif;color:var(--muted);white-space:nowrap;overflow:visible}
   .chart-labels.sparse{gap:2px}
   .chart-labels.sparse span{font-size:8px}
 
@@ -206,10 +206,12 @@
       const h = v === 0 ? 2 : Math.max(4, Math.round(108 * v / max));
       return `<div class="col"><div class="bar ${v===0?'zero':''}" style="height:${h}px"></div></div>`;
     }).join('');
+    const len = d.values.length;
     const labels = sparse
       ? d.values.map((_,i) => {
           const day = i+1;
-          return (day===1||day===5||day===10||day===15||day===20||day===25||day===d.values.length) ? day : '';
+          const tick = day === 1 || day === 8 || day === 15 || day === 22 || day === len;
+          return tick ? day : '';
         }).map(t => `<span>${t}</span>`).join('')
       : WEEK.map(t => `<span>${t}</span>`).join('');
     return `<div class="chart ${sparse?'sparse':''}">${bars}</div>
