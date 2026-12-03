@@ -558,7 +558,8 @@ private fun Heatmap(
     onSelect: (LocalDate) -> Unit,
 ) {
     val firstDay = LocalDate.of(year, 1, 1)
-    val gridStart = firstDay.minusDays((firstDay.dayOfWeek.value - DayOfWeek.MONDAY.value).toLong())
+    // 每列以周日为起点，与「本周」柱状图口径一致（Sunday = 7，取模后为 0）。
+    val gridStart = firstDay.minusDays((firstDay.dayOfWeek.value % 7).toLong())
     val weekCount = ((LocalDate.of(year, 12, 31).toEpochDay() - gridStart.toEpochDay()) / 7 + 1).toInt()
     val monthFormatter = remember {
         DateTimeFormatter.ofPattern("MMM", Locale.getDefault())
