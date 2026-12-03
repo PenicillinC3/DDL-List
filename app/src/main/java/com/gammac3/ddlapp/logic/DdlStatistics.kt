@@ -43,7 +43,8 @@ object DdlStatistics {
         var weekCount = 0
         var monthCount = 0
         var yearCount = 0
-        val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        // 一周以周日为起点（与统计页「本周」柱状图一致）。
+        val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
 
         completionTimes.forEach { completedAt ->
             val date = java.time.Instant.ofEpochMilli(completedAt).atZone(zone).toLocalDate()

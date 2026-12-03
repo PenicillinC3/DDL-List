@@ -144,9 +144,9 @@ private data class PeriodData(
 private fun DdlStatisticsSummary.forPeriod(period: StatsPeriod, today: LocalDate): PeriodData {
     val days: List<Pair<LocalDate, Int>> = when (period) {
         StatsPeriod.WEEK -> {
-            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val sunday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
             (0..6).map { offset ->
-                val date = monday.plusDays(offset.toLong())
+                val date = sunday.plusDays(offset.toLong())
                 date to (allDays[date] ?: 0)
             }
         }
@@ -167,7 +167,8 @@ private fun DdlStatisticsSummary.forPeriod(period: StatsPeriod, today: LocalDate
         StatsPeriod.ALL -> allCount
     }
     val elapsedDays = when (period) {
-        StatsPeriod.WEEK -> today.dayOfWeek.value
+        // 周日为一周第一天：周日算第 1 天，周六算第 7 天。
+        StatsPeriod.WEEK -> today.dayOfWeek.value % 7 + 1
         StatsPeriod.MONTH -> today.dayOfMonth
         StatsPeriod.YEAR -> today.dayOfYear
         StatsPeriod.ALL -> {
@@ -235,12 +236,9 @@ private fun StatisticsTopBar(onBack: () -> Unit) {
 /** 印刷目录式的四档切换：细边围出一张纸，选中格压一层亮纸与墨线。 */
 @Composable
 private fun PeriodTabs(selected: StatsPeriod, onSelect: (StatsPeriod) -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -249,14 +247,14 @@ private fun PeriodTabs(selected: StatsPeriod, onSelect: (StatsPeriod) -> Unit) {
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(7.dp))
+                    .clip(CircleShape)
                     .then(
                         if (on) Modifier
                             .background(MaterialTheme.colorScheme.surface)
                             .border(
                                 1.dp,
                                 MaterialTheme.colorScheme.outlineVariant,
-                                RoundedCornerShape(7.dp),
+                                CircleShape,
                             )
                         else Modifier
                     )
