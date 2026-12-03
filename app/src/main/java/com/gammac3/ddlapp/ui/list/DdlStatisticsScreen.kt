@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -186,10 +187,10 @@ private fun DdlStatisticsSummary.forPeriod(period: StatsPeriod, today: LocalDate
 private fun weekdayNarrow(day: DayOfWeek): String =
     day.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault())
 
-/** 31 格只给 1/5/10/15/20/25/月末留字，避免挤成一团。 */
+/** 每 7 天一个刻度（1/8/15/22），末尾直接标月末，避免两位数挤在一起。 */
 private fun monthDayLabels(length: Int): List<String> = (1..length).map { day ->
     when {
-        day == 1 || day == 5 || day == 10 || day == 15 || day == 20 || day == 25 -> day.toString()
+        day == 1 || day == 8 || day == 15 || day == 22 -> day.toString()
         day == length -> day.toString()
         else -> ""
     }
@@ -451,15 +452,24 @@ private fun TrailCard(
             horizontalArrangement = Arrangement.spacedBy(if (sparseLabels) 2.dp else 6.dp),
         ) {
             labels.forEach { label ->
-                Text(
-                    label,
-                    modifier = Modifier.weight(1f),
-                    fontFamily = UiFont,
-                    fontSize = if (sparseLabels) 8.sp else 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
+                Box(
+                    Modifier.weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (label.isNotEmpty()) {
+                        Text(
+                            label,
+                            // 单格只有约 10dp，两位数会被裁成一位；让文字按自身宽度居中溢出。
+                            modifier = Modifier.wrapContentWidth(unbounded = true),
+                            fontFamily = UiFont,
+                            fontSize = if (sparseLabels) 8.sp else 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
             }
         }
     }
