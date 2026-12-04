@@ -10,6 +10,7 @@ import com.gammac3.ddlapp.notify.AlarmScheduler
 import com.gammac3.ddlapp.ui.list.DdlDraft
 import com.gammac3.ddlapp.ui.list.DdlFilter
 import com.gammac3.ddlapp.ui.list.DdlListViewModel
+import com.gammac3.ddlapp.ui.list.accepts
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -138,19 +139,25 @@ class DdlListViewModelTest {
     }
 
     @Test
-    fun `过滤器 DONE 只显示已完成`() = runTest {
+    fun `全量行不随档位裁剪，筛选只标记档位`() = runTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
-        vm.save(DdlDraft("A", "", now + 3_600_000L, emptyList()), null)
+        vm.save(DdlDraft("活跃", "", now + 3_600_000L, emptyList()), null)
+        vm.save(DdlDraft("已完", "", now + 3_600_000L, emptyList()), null)
         dispatcher.scheduler.advanceUntilIdle()
-        val row = vm.uiState.value.rows.first()
-        vm.toggleDone(row)
+        val doneRow = vm.uiState.value.rows.first { it.title == "已完" }
+        vm.toggleDone(doneRow)
         dispatcher.scheduler.advanceUntilIdle()
-        vm.setFilter(DdlFilter.DONE)
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(1, vm.uiState.value.rows.size)
-        vm.setFilter(DdlFilter.ACTIVE)
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(0, vm.uiState.value.rows.size)
+        // 切到任意档位，rows 始终是全部两行——两页动画要各自取自己那一档
+        for (f in DdlFilter.entries) {
+            vm.setFilter(f)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(f, vm.uiState.value.filter)
+            assertEquals(2, vm.uiState.value.rows.size)
+        }
+        val rows = vm.uiState.value.rows
+        assertEquals(setOf("活跃"), rows.filter { DdlFilter.ACTIVE.accepts(it) }.map { it.title }.toSet())
+        assertEquals(setOf("已完"), rows.filter { DdlFilter.DONE.accepts(it) }.map { it.title }.toSet())
+        assertEquals(2, rows.count { DdlFilter.ALL.accepts(it) })
     }
 
     @Test
@@ -166,11 +173,9 @@ class DdlListViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
         vm.setFilter(DdlFilter.DONE)
         dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(1, vm.uiState.value.rows.size)
+        assertEquals(1, vm.uiState.value.rows.count { DdlFilter.DONE.accepts(it) })
         assertEquals("A2", vm.uiState.value.rows.first().title)
-        vm.setFilter(DdlFilter.ACTIVE)
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(0, vm.uiState.value.rows.size)
+        assertEquals(0, vm.uiState.value.rows.count { DdlFilter.ACTIVE.accepts(it) })
     }
 
     @Test

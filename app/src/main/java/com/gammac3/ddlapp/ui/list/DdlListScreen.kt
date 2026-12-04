@@ -7,9 +7,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -18,6 +18,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,13 +47,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,25 +67,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -101,24 +107,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gammac3.ddlapp.DdlApplication
 import com.gammac3.ddlapp.capture.CaptureEntryCapsule
 import com.gammac3.ddlapp.capture.CaptureSettingsSheet
-import com.gammac3.ddlapp.data.DdlBackup
 import com.gammac3.ddlapp.logic.DdlGrouper
 import com.gammac3.ddlapp.R
 import com.gammac3.ddlapp.model.DdlGroup
 import com.gammac3.ddlapp.model.DdlRow
 import com.gammac3.ddlapp.ui.Format
+import com.gammac3.ddlapp.ui.SlideEase
+import com.gammac3.ddlapp.ui.SlideMs
 import com.gammac3.ddlapp.ui.theme.Clay
 import com.gammac3.ddlapp.ui.theme.FigureFont
 import com.gammac3.ddlapp.ui.theme.UiFont
 import com.gammac3.ddlapp.ui.theme.SerifFont
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.exp
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private val groupOrder = listOf(
     DdlGroup.OVERDUE, DdlGroup.TODAY, DdlGroup.TOMORROW,
@@ -141,6 +145,7 @@ private fun groupName(g: DdlGroup): String = when (g) {
 fun DdlListScreen(
     viewModel: DdlListViewModel,
     onEdit: (DdlRow?) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var showStatistics by rememberSaveable { mutableStateOf(false) }
     if (showStatistics) {
@@ -198,9 +203,6 @@ fun DdlListScreen(
         onPauseOrDispose { }
     }
 
-    // ---- 备份导入导出（⋯ 菜单 → SAF 选文件 → 追加/覆盖二级弹窗）----
-    val scope = rememberCoroutineScope()
-
     // 顺延完成 → Snackbar「已顺延到 … · 撤销」（v1.15.0）；动作回写原截止走同一管线
     val postponeSnacks = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
@@ -216,106 +218,6 @@ fun DdlListScreen(
             if (result == SnackbarResult.ActionPerformed) viewModel.undoPostpone(p.rowId)
         }
     }
-    val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
-    // 复数计数（「N 条」/"N items"）：资源按系统语言出正确单复数
-    val qty: (Int) -> String = { n -> context.resources.getQuantityString(R.plurals.items_plain, n, n) }
-    var pendingImportText by remember { mutableStateOf<String?>(null) }
-    var pendingImportCount by remember { mutableIntStateOf(0) }
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                try {
-                    val json = viewModel.exportJson()
-                    val count = DdlBackup.fromJson(json).size
-                    withContext(Dispatchers.IO) {
-                        (context.contentResolver.openOutputStream(uri)
-                            ?: error(context.getString(R.string.stream_open_failed)))
-                            .use { it.write(json.toByteArray(Charsets.UTF_8)) }
-                    }
-                    toast(context.getString(R.string.toast_export_done, qty(count)))
-                } catch (t: Throwable) {
-                    toast(context.getString(R.string.toast_export_failed, t.message))
-                }
-            }
-        }
-    }
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                try {
-                    val text = withContext(Dispatchers.IO) {
-                        (context.contentResolver.openInputStream(uri)
-                            ?: error(context.getString(R.string.stream_read_failed)))
-                            .bufferedReader().use { it.readText() }
-                    }
-                    // 无效文件在此整体拒绝，弹窗根本不出
-                    pendingImportCount = DdlBackup.fromJson(text).size
-                    pendingImportText = text
-                } catch (t: Throwable) {
-                    toast(context.getString(R.string.toast_import_failed, t.message))
-                }
-            }
-        }
-    }
-    if (pendingImportText != null) {
-        val text = pendingImportText // 定格快照：确认回调里用
-        AlertDialog(
-            onDismissRequest = { pendingImportText = null },
-            title = { Text(stringResource(R.string.dialog_import_title, qty(pendingImportCount))) },
-            text = {
-                Text(stringResource(R.string.dialog_import_body))
-            },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        if (text == null) return@TextButton
-                        pendingImportText = null
-                        scope.launch {
-                            try {
-                                val r = viewModel.importJson(text, replace = false)
-                                toast(
-                                    if (r.skipped == 0) {
-                                        context.getString(R.string.toast_import_done, qty(r.affected))
-                                    } else {
-                                        context.getString(
-                                            R.string.toast_import_done_dupes,
-                                            qty(r.affected), qty(r.skipped),
-                                        )
-                                    },
-                                )
-                            } catch (t: Throwable) {
-                                toast(context.getString(R.string.toast_import_failed, t.message))
-                            }
-                        }
-                    }) { Text(stringResource(R.string.btn_append)) }
-                    TextButton(onClick = {
-                        if (text == null) return@TextButton
-                        pendingImportText = null
-                        scope.launch {
-                            try {
-                                val r = viewModel.importJson(text, replace = true)
-                                toast(
-                                    context.getString(
-                                        R.string.toast_restore_done,
-                                        qty(r.affected), qty(r.discarded),
-                                    )
-                                )
-                            } catch (t: Throwable) {
-                                toast(context.getString(R.string.toast_import_failed, t.message))
-                            }
-                        }
-                    }) { Text(stringResource(R.string.btn_restore), color = MaterialTheme.colorScheme.error) }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingImportText = null }) { Text(stringResource(R.string.btn_cancel)) }
-            },
-        )
-    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(postponeSnacks) },
@@ -326,36 +228,14 @@ fun DdlListScreen(
                     statistics = { StatisticsEntry(onClick = { showStatistics = true }) },
                     actions = {
                         CaptureEntryCapsule(onClick = { captureSettingsOpen = true })
-                        Box {
-                            var menuOpen by remember { mutableStateOf(false) }
-                            IconButton(onClick = { menuOpen = true }) {
-                                Text(
-                                    "⋯",
-                                    fontSize = 20.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.menu_export_json)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        exportLauncher.launch(
-                                            context.getString(R.string.export_file_prefix) +
-                                                LocalDate.now() + ".json",
-                                        )
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.menu_import_json)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        importLauncher.launch(
-                                            arrayOf("application/json", "text/plain", "application/octet-stream"),
-                                        )
-                                    },
-                                )
-                            }
+                        // 设置入口：墨色线描齿轮（替换原来的「⋯」菜单，导入导出移进设置页）
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = stringResource(R.string.menu_settings),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(25.dp),
+                            )
                         }
                     },
                 )
@@ -431,131 +311,160 @@ fun DdlListScreen(
                 selected = state.filter,
                 onSelect = { viewModel.setFilter(it) },
             )
-            // 分组列表
-            val grouped = remember(state.rows, now) {
-                DdlGrouper.group(state.rows, now, zone)
-            }
-            // 墓碑槽按组归位（与 DdlGrouper.groupOf 同规则）；筛选与桶位不匹配的槽静默（窗口仍由 gc 清）
-            val tombsByGroup = remember(state.tombstones, state.filter, now) {
-                state.tombstones
-                    .filter {
-                        (state.filter == DdlFilter.ALL) ||
-                            (it.row.isDone == (state.filter == DdlFilter.DONE))
-                    }
-                    .groupBy { DdlGrouper.groupOf(it.row, now, zone) }
-            }
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (state.rows.isEmpty() && state.tombstones.isEmpty()) {
-                    item(key = "empty") {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 28.dp, vertical = 64.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = if (state.filter == DdlFilter.ALL) {
-                                    stringResource(R.string.empty_all)
-                                } else {
-                                    stringResource(R.string.empty_filtered)
-                                },
-                                fontFamily = SerifFont,
-                                fontSize = 19.sp,
-                                lineHeight = 30.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(Modifier.height(14.dp))
-                            Box(
+            // 列表整页水平平移：跟着页签顺序决定方向（往右切从右推入，往左切从左推入）。
+            // 两页同时在场、都是不透明纸面，滑到中途首尾相接——不重影、不闪空。
+            // 每个档位各留一个 LazyListState：切走再切回时滚动位置还在
+            val listStates = remember { DdlFilter.entries.associateWith { LazyListState() } }
+            // 印章「已盖」记录也按档位提到页面外：整页平移会重建页面组合，
+            // 不提出去的话每次切换印章都会重新盖一遍。
+            val stampedByFilter = remember { mutableStateMapOf<DdlFilter, Int>() }
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            AnimatedContent(
+                targetState = state.filter,
+                modifier = Modifier.fillMaxSize().clipToBounds(),
+                transitionSpec = {
+                    val forward = if (rtl) targetState.ordinal < initialState.ordinal
+                    else targetState.ordinal > initialState.ordinal
+                    val dir = if (forward) 1 else -1
+                    (
+                        slideInHorizontally(tween(SlideMs, easing = SlideEase)) { full -> dir * full } togetherWith
+                            slideOutHorizontally(tween(SlideMs, easing = SlideEase)) { full -> -dir * full }
+                        )
+                },
+                label = "filterSlide",
+            ) { pageFilter ->
+                // 本页只取自己这一档的行；新旧两页各自算各自的，互不串
+                val pageRows = remember(state.rows, pageFilter) {
+                    state.rows.filter { pageFilter.accepts(it) }
+                }
+                // 墓碑槽按组归位（与 DdlGrouper.groupOf 同规则）；不属于本页的槽静默（窗口仍由 gc 清）
+                val pageTombs = remember(state.tombstones, pageFilter) {
+                    state.tombstones.filter { pageFilter.accepts(it.row) }
+                }
+                val grouped = remember(pageRows, now) {
+                    DdlGrouper.group(pageRows, now, zone)
+                }
+                val tombsByGroup = remember(pageTombs, now) {
+                    pageTombs.groupBy { DdlGrouper.groupOf(it.row, now, zone) }
+                }
+                LazyColumn(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                    state = listStates.getValue(pageFilter),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (pageRows.isEmpty() && pageTombs.isEmpty()) {
+                        item(key = "empty") {
+                            Column(
                                 Modifier
-                                    .width(30.dp)
-                                    .height(1.dp)
-                                    .background(Clay),
-                            )
-                        }
-                    }
-                } else {
-                    groupOrder.forEach { group ->
-                        val rows = grouped[group].orEmpty()
-                        val tombs = tombsByGroup[group].orEmpty()
-                        if (rows.isEmpty() && tombs.isEmpty()) return@forEach
-                        item(key = "header_$group") {
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .clickable(enabled = group == DdlGroup.DONE) {
-                                        doneExpanded = !doneExpanded
-                                    }
-                                    .padding(top = 10.dp, bottom = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 28.dp, vertical = 64.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                if (group == DdlGroup.OVERDUE) {
-                                    OverdueSeal(count = rows.size)
-                                } else {
-                                    Text(
-                                        text = groupName(group),
-                                        fontFamily = UiFont,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = 1.5.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = "${rows.size}",
-                                        fontFamily = FigureFont,
-                                        fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 6.dp),
-                                    )
-                                }
-                                Spacer(Modifier.weight(1f))
-                                if (group == DdlGroup.DONE) {
-                                    Text(
-                                        text = if (doneExpanded) "▾" else "▸",
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 8.dp),
-                                    )
-                                }
+                                Text(
+                                    text = if (pageFilter == DdlFilter.ALL) {
+                                        stringResource(R.string.empty_all)
+                                    } else {
+                                        stringResource(R.string.empty_filtered)
+                                    },
+                                    fontFamily = SerifFont,
+                                    fontSize = 19.sp,
+                                    lineHeight = 30.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                Box(
+                                    Modifier
+                                        .width(30.dp)
+                                        .height(1.dp)
+                                        .background(Clay),
+                                )
                             }
                         }
-                        if (group == DdlGroup.DONE && !doneExpanded) return@forEach
-                        // 组内展示序 = 真行 + 墓碑槽（按截止时刻回插原位）
-                        val display = mergeTombs(rows, tombs)
-                        items(display, key = { item ->
-                            when (item) {
-                                is ListItem.RowV -> item.row.id
-                                is ListItem.TombV -> -(item.tomb.row.id + 1L)
+                    } else {
+                        groupOrder.forEach { group ->
+                            val rows = grouped[group].orEmpty()
+                            val tombs = tombsByGroup[group].orEmpty()
+                            if (rows.isEmpty() && tombs.isEmpty()) return@forEach
+                            item(key = "header_$group") {
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clickable(enabled = group == DdlGroup.DONE) {
+                                            doneExpanded = !doneExpanded
+                                        }
+                                        .padding(top = 10.dp, bottom = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (group == DdlGroup.OVERDUE) {
+                                        OverdueSeal(
+                                            count = rows.size,
+                                            stampedSize = stampedByFilter[pageFilter] ?: -1,
+                                            onStamped = { stampedByFilter[pageFilter] = it },
+                                        )
+                                    } else {
+                                        Text(
+                                            text = groupName(group),
+                                            fontFamily = UiFont,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            letterSpacing = 1.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = "${rows.size}",
+                                            fontFamily = FigureFont,
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 6.dp),
+                                        )
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    if (group == DdlGroup.DONE) {
+                                        Text(
+                                            text = if (doneExpanded) "▾" else "▸",
+                                            fontSize = 10.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 8.dp),
+                                        )
+                                    }
+                                }
                             }
-                        }, contentType = { item ->
-                            when (item) {
-                                is ListItem.RowV -> "row"
-                                is ListItem.TombV -> "tomb"
-                            }
-                        }) { item ->
-                            when (item) {
-                                is ListItem.RowV -> SwipeRow(
-                                    row = item.row,
-                                    nowMillis = now,
-                                    overdue = group == DdlGroup.OVERDUE,
-                                    onClick = { onEdit(item.row) },
-                                    onDelete = { viewModel.delete(item.row) },
-                                    onToggleDone = { viewModel.toggleDone(item.row) },
-                                    onPostpone = { target ->
-                                        if (target == null) onEdit(item.row)
-                                        else viewModel.postpone(item.row.id, target)
-                                    },
-                                    modifier = Modifier.animateItem(),
-                                )
-                                is ListItem.TombV -> TombCard(
-                                    tomb = item.tomb,
-                                    nowMillis = now,
-                                    onUndo = { viewModel.undoTombstone(item.tomb.row.id) },
-                                    modifier = Modifier.animateItem(),
-                                )
+                            if (group == DdlGroup.DONE && !doneExpanded) return@forEach
+                            // 组内展示序 = 真行 + 墓碑槽（按截止时刻回插原位）
+                            val display = mergeTombs(rows, tombs)
+                            items(display, key = { item ->
+                                when (item) {
+                                    is ListItem.RowV -> item.row.id
+                                    is ListItem.TombV -> -(item.tomb.row.id + 1L)
+                                }
+                            }, contentType = { item ->
+                                when (item) {
+                                    is ListItem.RowV -> "row"
+                                    is ListItem.TombV -> "tomb"
+                                }
+                            }) { item ->
+                                when (item) {
+                                    is ListItem.RowV -> SwipeRow(
+                                        row = item.row,
+                                        nowMillis = now,
+                                        overdue = group == DdlGroup.OVERDUE,
+                                        onClick = { onEdit(item.row) },
+                                        onDelete = { viewModel.delete(item.row) },
+                                        onToggleDone = { viewModel.toggleDone(item.row) },
+                                        onPostpone = { target ->
+                                            if (target == null) onEdit(item.row)
+                                            else viewModel.postpone(item.row.id, target)
+                                        },
+                                        modifier = Modifier.animateItem(),
+                                    )
+                                    is ListItem.TombV -> TombCard(
+                                        tomb = item.tomb,
+                                        nowMillis = now,
+                                        onUndo = { viewModel.undoTombstone(item.tomb.row.id) },
+                                        modifier = Modifier.animateItem(),
+                                    )
+                                }
                             }
                         }
                     }
@@ -626,49 +535,92 @@ private fun StatisticsEntry(onClick: () -> Unit) {
     }
 }
 
-/** 筛选：印刷目录式的文字页签，选中项在字下压一条墨线（不是胶囊）。 */
+/** 筛选：印刷目录式的文字页签，选中项在字下压一条墨线（不是胶囊）。
+ *  墨线是一条会滑动的线：换档时从旧页签滑到新页签，长度随字宽伸缩，与列表平移同一节奏。 */
 @Composable
 private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
-    Row(
+    val ink = MaterialTheme.colorScheme.onSurface
+    // 页签与容器都量在根坐标系里再相减，得到 Box 内的绘制坐标：
+    // 不依赖 Row 的 padding/横向滚动在 boundsInParent 里的口径（两者口径不同线会偏）。
+    var boxOrigin by remember { mutableStateOf(Offset.Zero) }
+    val tabRects = remember { mutableStateMapOf<DdlFilter, Rect>() }
+    val target = tabRects[selected]
+    val lineLeft = remember { Animatable(0f) }
+    val lineWidth = remember { Animatable(0f) }
+    var lineBottom by remember { mutableFloatStateOf(0f) }
+    var placed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(target, boxOrigin) {
+        if (target == null) return@LaunchedEffect
+        val l = target.left - boxOrigin.x
+        val w = target.width
+        lineBottom = target.bottom - boxOrigin.y
+        if (!placed) {
+            lineLeft.snapTo(l)
+            lineWidth.snapTo(w)
+            placed = true
+        } else {
+            launch {
+                lineLeft.animateTo(l, tween(SlideMs, easing = SlideEase))
+            }
+            launch {
+                lineWidth.animateTo(w, tween(SlideMs, easing = SlideEase))
+            }
+        }
+    }
+
+    Box(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+            .onGloballyPositioned { coords ->
+                val o = coords.boundsInRoot().topLeft
+                if (boxOrigin != o) boxOrigin = o
+            }
+            .drawBehind {
+                if (!placed) return@drawBehind
+                val h = 1.5.dp.toPx()
+                drawRect(
+                    color = ink,
+                    topLeft = Offset(lineLeft.value, lineBottom - h),
+                    size = Size(lineWidth.value, h),
+                )
+            },
     ) {
-        DdlFilter.entries.forEach { f ->
-            val on = f == selected
-            val ink = MaterialTheme.colorScheme.onSurface
-            Text(
-                text = when (f) {
-                    DdlFilter.ALL -> stringResource(R.string.chip_all)
-                    DdlFilter.ACTIVE -> stringResource(R.string.chip_active)
-                    DdlFilter.DONE -> stringResource(R.string.chip_done)
-                },
-                fontFamily = UiFont,
-                fontSize = 13.sp,
-                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                letterSpacing = 0.4.sp,
-                color = if (on) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { onSelect(f) },
-                    )
-                    .padding(top = 10.dp, bottom = 11.dp)
-                    .drawBehind {
-                        if (on) {
-                            val h = 1.5.dp.toPx()
-                            drawRect(
-                                color = ink,
-                                topLeft = Offset(0f, size.height - h),
-                                size = Size(size.width, h),
-                            )
-                        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            DdlFilter.entries.forEach { f ->
+                val on = f == selected
+                Text(
+                    text = when (f) {
+                        DdlFilter.ALL -> stringResource(R.string.chip_all)
+                        DdlFilter.ACTIVE -> stringResource(R.string.chip_active)
+                        DdlFilter.DONE -> stringResource(R.string.chip_done)
                     },
-            )
+                    fontFamily = UiFont,
+                    fontSize = 13.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    letterSpacing = 0.4.sp,
+                    color = if (on) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .onGloballyPositioned { coords ->
+                            // 只在真正变化时写状态：避免每次布局都触发重组
+                            val r = coords.boundsInRoot()
+                            if (tabRects[f] != r) tabRects[f] = r
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onSelect(f) },
+                        )
+                        .padding(top = 10.dp, bottom = 11.dp),
+                )
+            }
         }
     }
 }
@@ -1061,16 +1013,15 @@ private fun TombCard(tomb: Tombstone, nowMillis: Long, onUndo: () -> Unit, modif
     }
 }
 
-/** 逾期组头小印章：朱文阳刻（纸底红框红字），斜盖 3°；首次出现或新增逾期项时「盖章」落下。 */
+/** 逾期组头小印章：朱文阳刻（纸底红框红字），斜盖 3°；首次出现或新增逾期项时「盖章」落下。
+ *  「已盖」记录由调用方按档位持有——整页平移会重建页面组合，状态留在页面里会每次重盖。 */
 @Composable
-private fun OverdueSeal(count: Int) {
-    // 计数变化（含首次出现）重触发盖章；已定格后保持斜角
-    var stampedSize by remember { mutableIntStateOf(-1) }
+private fun OverdueSeal(count: Int, stampedSize: Int, onStamped: (Int) -> Unit) {
     // press: 0 = 起手（略大更斜未蘸墨），1 = 盖定；spring 回弹让缩放/角度越过终点形成「回压」手感
     val press = remember { Animatable(1f) }
-    LaunchedEffect(count) {
+    LaunchedEffect(count, stampedSize) {
         if (count != stampedSize) {
-            stampedSize = count
+            onStamped(count)
             press.snapTo(0f)
             press.animateTo(
                 targetValue = 1f,

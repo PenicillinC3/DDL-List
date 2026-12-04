@@ -43,10 +43,18 @@ data class Postponement(
 )
 
 data class DdlListUiState(
+    /** 全量行（不按筛选裁剪）：整页平移时新旧两页同时在场，各自过滤自己那一档。 */
     val rows: List<DdlRow> = emptyList(),
     val filter: DdlFilter = DdlFilter.ALL,
     val tombstones: List<Tombstone> = emptyList(),
 )
+
+/** 某档筛选是否收纳这一行。列表两页各自用它过滤全量行。 */
+fun DdlFilter.accepts(row: DdlRow): Boolean = when (this) {
+    DdlFilter.ALL -> true
+    DdlFilter.ACTIVE -> !row.isDone
+    DdlFilter.DONE -> row.isDone
+}
 
 private fun DdlEntity.toRow() = DdlRow(id, title, note, deadlineEpochMillis, leadsMinutes, isDone, muted)
 
@@ -58,15 +66,7 @@ class DdlListViewModel(private val repository: DdlRepository) : ViewModel() {
     val uiState: StateFlow<DdlListUiState> =
         combine(repository.observeAll(), filter, tombstones) { entities, f, tombs ->
             DdlListUiState(
-                rows = entities
-                    .filter { e ->
-                        when (f) {
-                            DdlFilter.ALL -> true
-                            DdlFilter.ACTIVE -> !e.isDone
-                            DdlFilter.DONE -> e.isDone
-                        }
-                    }
-                    .map { it.toRow() },
+                rows = entities.map { it.toRow() },
                 filter = f,
                 tombstones = tombs,
             )
