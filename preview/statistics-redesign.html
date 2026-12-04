@@ -11,7 +11,7 @@
     --manilla:#F5E3C7; --oat:#E3DACC; --field:#EDE9DD;
   }
   html[data-theme="dark"]{
-    --bg:#171614; --surface:#1F1E1B; --ink:#F2EFE6; --ink-soft:#D8D2C2; --muted:#A9A599;
+    --bg:#171614; --surface:#26241F; --ink:#F2EFE6; --ink-soft:#D8D2C2; --muted:#A9A599;
     --hairline:#33302A; --outline:#3E3A32; --clay:#E2906F; --clay-deep:#E2906F; --rust:#EE9A85;
     --manilla:#3D2A1F; --oat:#33302A; --field:#2A2823;
   }
@@ -60,7 +60,10 @@
   }
   .tab.on{background:var(--surface);border-color:var(--hairline);color:var(--ink);font-weight:600}
 
-  .card{background:var(--surface);border:1px solid var(--hairline);border-radius:18px;padding:18px}
+  /* 卡片：去边框、四边等距的极轻阴影 */
+  .card{background:var(--surface);border-radius:18px;padding:18px;
+        box-shadow:0 0 10px rgba(90,74,48,.06)}
+  html[data-theme="dark"] .card{box-shadow:0 0 10px rgba(0,0,0,.22)}
   .card-head{display:flex;align-items:center}
   .card-head .txt{flex:1}
   .card-head h3{margin:0;font-weight:400;font-size:18px;letter-spacing:.4px}

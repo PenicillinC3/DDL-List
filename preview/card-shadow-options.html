@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDL 清单 · 卡片：细边 vs 阴影</title>
+<style>
+  :root{
+    --bg:#F0EEE6; --surface:#FAF9F5; --ink:#141413; --muted:#5F5C53;
+    --hairline:#DFDACB; --clay:#D97757; --clay-deep:#A34826;
+  }
+  html[data-theme="dark"]{
+    --bg:#171614; --surface:#26241F; --ink:#F2EFE6; --muted:#A9A599;
+    --hairline:#33302A; --clay:#E2906F; --clay-deep:#E2906F;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:20px 16px 40px;background:#E7E3D7;color:var(--ink);
+    font-family:Georgia,"Songti SC","SimSun","Source Han Serif SC",serif;
+    -webkit-font-smoothing:antialiased;transition:background .2s,color .2s;
+  }
+  html[data-theme="dark"] body{background:#0E0D0C}
+  .wrap{max-width:1000px;margin:0 auto}
+  header.page{margin-bottom:16px}
+  h1{font-weight:400;font-size:23px;margin:0 0 5px;letter-spacing:.5px}
+  h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--clay);margin-left:5px;vertical-align:7px}
+  .sub{margin:0 0 12px;font-size:12px;line-height:1.65;color:var(--muted)}
+  .toggle{appearance:none;cursor:pointer;font:11px/1 system-ui,sans-serif;padding:7px 12px;border-radius:3px;border:1px solid #C9C4B4;background:transparent;color:var(--muted)}
+  .toggle:hover{border-color:var(--clay);color:var(--clay-deep)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .cell{background:var(--bg);border-radius:14px;padding:12px 12px 14px}
+  .tag{font:10px/1 system-ui,sans-serif;letter-spacing:1.2px;color:var(--clay-deep);margin-bottom:3px}
+  .name{font-size:14px;margin:0 0 2px}
+  .note{font:10.5px/1.45 system-ui,sans-serif;color:var(--muted);margin:0 0 11px;min-height:30px}
+
+  .card{background:var(--surface);border-radius:13px;padding:12px}
+
+  .s-border{border:1px solid var(--hairline)}
+  .s-1{box-shadow:0 1px 2px rgba(64,56,38,.06), 0 2px 8px rgba(64,56,38,.04)}
+  html[data-theme="dark"] .s-1{box-shadow:0 1px 2px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.25)}
+  .s-2{box-shadow:0 1px 3px rgba(64,56,38,.08), 0 6px 16px rgba(64,56,38,.07)}
+  html[data-theme="dark"] .s-2{box-shadow:0 1px 3px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.3)}
+  .s-3{box-shadow:0 2px 4px rgba(64,56,38,.09), 0 10px 24px rgba(64,56,38,.10)}
+  html[data-theme="dark"] .s-3{box-shadow:0 2px 4px rgba(0,0,0,.5), 0 10px 24px rgba(0,0,0,.38)}
+  .s-4{box-shadow:0 3px 6px rgba(64,56,38,.10), 0 14px 36px rgba(64,56,38,.16)}
+  html[data-theme="dark"] .s-4{box-shadow:0 3px 6px rgba(0,0,0,.55), 0 14px 36px rgba(0,0,0,.46)}
+
+  .hero-label{display:flex;align-items:center;gap:7px;font:11px system-ui,sans-serif;color:var(--muted)}
+  .hero-mark{width:20px;height:20px;border-radius:6px;background:rgba(217,119,87,.16);display:grid;place-items:center}
+  .hero-mark i{width:8px;height:8px;border-radius:50%;background:var(--clay);display:block}
+  .hero-num{display:flex;align-items:flex-end;gap:4px;margin-top:9px}
+  .hero-num b{font-weight:400;font-size:30px;line-height:1}
+  .hero-num span{font:10.5px system-ui,sans-serif;color:var(--muted);padding-bottom:3px}
+  .hero-div{height:1px;background:var(--hairline);margin:10px 0 8px}
+  .metrics{display:flex}
+  .metric{flex:1}
+  .metric b{display:block;font-weight:400;font-size:15px}
+  .metric span{display:block;margin-top:2px;font:9.5px system-ui,sans-serif;color:var(--muted)}
+  .mdiv{width:1px;height:20px;background:var(--hairline);margin:0 8px}
+
+  .card + .card{margin-top:10px}
+
+  .card-head{display:flex;align-items:center}
+  .card-head .txt{flex:1}
+  .card-head h3{margin:0;font-weight:400;font-size:13.5px}
+  .card-head p{margin:2px 0 0;font:9.5px system-ui,sans-serif;color:var(--muted)}
+  .glyph{display:flex;align-items:flex-end;gap:2px;padding-left:8px}
+  .glyph i{display:block;width:2px;background:var(--clay);opacity:.7;border-radius:1px}
+
+  .chart{display:flex;align-items:flex-end;height:60px;gap:5px;margin-top:10px}
+  .chart .c2{flex:1;height:100%;display:flex;align-items:flex-end}
+  .chart .bar{width:100%;border-radius:2px 2px 0 0;background:var(--clay)}
+  .chart-label{display:flex;gap:5px;margin-top:5px}
+  .chart-label span{flex:1;text-align:center;font:9px system-ui,sans-serif;color:var(--muted)}
+  .baseline{height:1px;background:var(--hairline);margin-top:5px}
+
+  .tabs{display:flex;gap:2px;padding:2px;margin-bottom:10px}
+  .tab{flex:1;text-align:center;padding:6px 0;border-radius:999px;font:11px system-ui,sans-serif;color:var(--muted);border:1px solid transparent}
+  .tab.on{background:var(--surface);border-color:var(--hairline);color:var(--ink);font-weight:600}
+
+  .note-box{margin:18px 0 0;font:11.5px/1.7 system-ui,sans-serif;color:#5F5C53;background:rgba(255,255,255,.45);border-radius:10px;padding:12px 14px}
+  html[data-theme="dark"] .note-box{color:#A9A599;background:rgba(255,255,255,.04)}
+  .note-box b{color:#141413}
+  html[data-theme="dark"] .note-box b{color:#F2EFE6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <h1>卡片：细边框 → 阴影<span class="dot"></span></h1>
+    <p class="sub">最左是当前样式（1dp 细边、零投影），右边四档阴影由轻到重。卡片内容、圆角、间距完全一致，只换卡片与背景的关系。</p>
+    <button class="toggle" id="themeBtn">切换暗色</button>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <p class="note-box">
+    <b>取舍：</b>这套界面原设计是「印在米色纸上的一份清单」，靠明度差和 1dp 细线分层，明确不用投影。换阴影后层次更清楚，但「纸」的感觉会淡一些。<br>
+    <b>暗色</b>下阴影本就不易看清，通常要把纸面提亮一档补足层次，我落地时会一并处理。
+  </p>
+</div>
+
+<script>
+  const VARIANTS = [
+    { tag:'当前',  name:'1dp 细边',  note:'零投影，靠细线与明度差分层次', cls:'s-border' },
+    { tag:'方案 B', name:'极轻阴影', note:'几乎只是一层浮起', cls:'s-1' },
+    { tag:'方案 C', name:'柔和阴影', note:'纸张略离桌面，层次清楚', cls:'s-2' },
+    { tag:'方案 D', name:'明显阴影', note:'能明显看出高度', cls:'s-3' },
+    { tag:'方案 E', name:'立体阴影', note:'最重，纸感最弱', cls:'s-4' },
+  ];
+
+  function hero() {
+    return `
+      <div class="hero-label"><span class="hero-mark"><i></i></span><span>本周完成</span></div>
+      <div class="hero-num"><b>7</b><span>项</span></div>
+      <div class="hero-div"></div>
+      <div class="metrics">
+        <div class="metric"><b>4</b><span>活跃天数</span></div>
+        <div class="mdiv"></div>
+        <div class="metric"><b>3</b><span>单日最多</span></div>
+        <div class="mdiv"></div>
+        <div class="metric"><b>1.8</b><span>平均每日</span></div>
+      </div>`;
+  }
+
+  const VALUES = [2,0,3,1,0,0,1];
+  const LABELS = ['日','一','二','三','四','五','六'];
+  function chart() {
+    const max = Math.max(...VALUES, 1);
+    const bars = VALUES.map(v => {
+      const h = v === 0 ? 2 : Math.max(4, Math.round(50 * v / max));
+      const style = v === 0 ? `height:${h}px;background:var(--hairline);opacity:.5` : `height:${h}px`;
+      return `<div class="c2"><div class="bar" style="${style}"></div></div>`;
+    }).join('');
+    const labels = LABELS.map(t => `<span>${t}</span>`).join('');
+    return `
+      <div class="card-head"><div class="txt"><h3>完成足迹</h3><p>这一周，每天完成了多少</p></div>
+        <div class="glyph"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i></div></div>
+      <div class="chart">${bars}</div>
+      <div class="baseline"></div>
+      <div class="chart-label">${labels}</div>`;
+  }
+
+  function tabs() {
+    return `<div class="tabs"><div class="tab on">本周</div><div class="tab">本月</div><div class="tab">本年</div><div class="tab">累计</div></div>`;
+  }
+
+  document.getElementById('grid').innerHTML = VARIANTS.map(v => `
+    <div class="cell">
+      <div class="tag">${v.tag}</div>
+      <p class="name">${v.name}</p>
+      <p class="note">${v.note}</p>
+      ${tabs()}
+      <div class="card ${v.cls}">${hero()}</div>
+      <div class="card ${v.cls}">${chart()}</div>
+    </div>`).join('');
+
+  const root = document.documentElement, btn = document.getElementById('themeBtn');
+  btn.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+    btn.textContent = dark ? '切换暗色' : '切换亮色';
+  });
+</script>
+</body>
+</html>

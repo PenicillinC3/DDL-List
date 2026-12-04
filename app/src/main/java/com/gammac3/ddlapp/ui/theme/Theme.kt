@@ -10,7 +10,8 @@ import androidx.compose.ui.graphics.Color
 // 暖纸 · 陶土 · 墨色。
 // 画布是一张米色纸（ivory），卡片是更亮一档的纸；陶土（clay）是全系统唯一的彩色，
 // 只出现在「必须注意」和「可以行动」的地方。逾期用同族的赭红，不用冷色。
-// 层级靠纸的明度和 1dp 细线建立，不用投影；按钮的「下圆上方」圆角是纸页从纸堆里抽出的样子。
+// 纸卡用极轻的四边阴影托起（见 PaperCard.kt），控件与浮层仍靠 1dp 细线；
+// 按钮的「下圆上方」圆角是纸页从纸堆里抽出的样子。
 val Clay = Color(0xFFD97757)
 val ClayDeep = Color(0xFFA34826)
 val ClayPressed = Color(0xFF8B3A1F)
