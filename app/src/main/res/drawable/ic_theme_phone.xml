@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深色模式·跟随系统：手机线描图标，运行时由 Icon 统一染色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M8.7,2.5h6.6a2.8,2.8 0,0 1,2.8 2.8v13.4a2.8,2.8 0,0 1,-2.8 2.8h-6.6a2.8,2.8 0,0 1,-2.8 -2.8v-13.4a2.8,2.8 0,0 1,2.8 -2.8z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M10.2,18.6h3.6"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round" />
+</vector>

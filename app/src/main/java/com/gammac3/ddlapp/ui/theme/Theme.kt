@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 
 // 暖纸 · 陶土 · 墨色。
@@ -103,9 +106,18 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun DdlAppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
-        typography = DdlTypography,
-        content = content
-    )
+    val themeMode by AppPrefs.themeMode.collectAsState()
+    val fontMode by AppPrefs.fontMode.collectAsState()
+    val dark = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    CompositionLocalProvider(LocalFontMode provides fontMode) {
+        MaterialTheme(
+            colorScheme = if (dark) DarkColors else LightColors,
+            typography = ddlTypography(),
+            content = content,
+        )
+    }
 }
