@@ -47,10 +47,12 @@ import com.gammac3.ddlapp.ui.theme.DataFont
 import com.gammac3.ddlapp.ui.theme.FigureFont
 import com.gammac3.ddlapp.ui.theme.UiFont
 import com.gammac3.ddlapp.ui.theme.SerifFont
+import com.gammac3.ddlapp.ui.theme.paperCardColor
+import com.gammac3.ddlapp.ui.theme.paperCardShadow
 import java.time.Instant
 import java.time.ZoneId
 
-// 一张纸卡：亮一档的纸面 + 1dp 细边，零投影。
+// 一张纸卡：亮一档的纸面 + 四边等距的极轻阴影（无边框）。
 // 标题用宋体（像议程上的一行议题），数字用 Maple（像账簿上的墨迹），
 // 其余信息用黑体小字。层级靠字号与留白，不靠色块。
 @Composable
@@ -70,9 +72,9 @@ fun DdlItemCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .paperCardShadow()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+            .background(paperCardColor()),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
             Text(

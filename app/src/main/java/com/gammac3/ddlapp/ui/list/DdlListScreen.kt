@@ -52,7 +52,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -499,7 +498,7 @@ fun DdlListScreen(
                                     Text(
                                         text = groupName(group),
                                         fontFamily = UiFont,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         letterSpacing = 1.5.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -507,19 +506,12 @@ fun DdlListScreen(
                                     Text(
                                         text = "${rows.size}",
                                         fontFamily = FigureFont,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(start = 6.dp),
                                     )
                                 }
-                                // 编辑式的「行尾细线」：组名像一本书的章节，线把右侧留白收住
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .padding(start = 12.dp)
-                                        .height(1.dp)
-                                        .background(MaterialTheme.colorScheme.outlineVariant),
-                                )
+                                Spacer(Modifier.weight(1f))
                                 if (group == DdlGroup.DONE) {
                                     Text(
                                         text = if (doneExpanded) "▾" else "▸",
@@ -616,10 +608,6 @@ private fun Masthead(
             Spacer(Modifier.weight(1f))
             actions()
         }
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
     }
 }
 
@@ -830,7 +818,7 @@ private fun SwipeRow(
     Box(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            // 不在外层裁剪：卡片阴影要溢出到这一层之外才看得见。
             // 手势挂整行（R45）：从卡片或露出的底衬任意位置起划都能拖；松手必经 settle
             .pointerInput(row.id) {
                 detectHorizontalDragGestures(
@@ -848,9 +836,11 @@ private fun SwipeRow(
             },
     ) {
         // 衬底：drawBehind 延迟读位移（拖动中零重组）；静置透明，右显「删除」红底、左显「完成」靛底
+        // 外层不再裁剪，这里自己裁圆角，否则揭出的色块会露出直角。
         Box(
             Modifier
                 .matchParentSize()
+                .clip(RoundedCornerShape(18.dp))
                 .drawBehind {
                     when {
                         visualState.value <= -8f -> drawRect(errBg)
@@ -1095,7 +1085,7 @@ private fun OverdueSeal(count: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = sealText,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.8.sp,
             color = MaterialTheme.colorScheme.error,
@@ -1116,7 +1106,7 @@ private fun OverdueSeal(count: Int) {
         Text(
             text = "$count",
             fontFamily = FigureFont,
-            fontSize = 11.5.sp,
+            fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp),
         )

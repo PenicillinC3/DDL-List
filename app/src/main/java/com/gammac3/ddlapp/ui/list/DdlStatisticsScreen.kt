@@ -56,6 +56,8 @@ import com.gammac3.ddlapp.ui.theme.Clay
 import com.gammac3.ddlapp.ui.theme.FigureFont
 import com.gammac3.ddlapp.ui.theme.SerifFont
 import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.paperCardColor
+import com.gammac3.ddlapp.ui.theme.paperCardShadow
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -233,7 +235,7 @@ private fun StatisticsTopBar(onBack: () -> Unit) {
     }
 }
 
-/** 印刷目录式的四档切换：细边围出一张纸，选中格压一层亮纸与墨线。 */
+/** 四档切换：不加外框，只把选中档做成压了亮纸与细边的胶囊。 */
 @Composable
 private fun PeriodTabs(selected: StatsPeriod, onSelect: (StatsPeriod) -> Unit) {
     Row(
@@ -651,9 +653,9 @@ private fun PaperCard(content: @Composable androidx.compose.foundation.layout.Co
     Column(
         Modifier
             .fillMaxWidth()
+            .paperCardShadow()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .background(paperCardColor())
             .padding(18.dp),
         content = content,
     )
