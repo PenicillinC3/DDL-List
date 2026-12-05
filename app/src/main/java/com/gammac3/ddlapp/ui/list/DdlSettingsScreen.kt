@@ -67,6 +67,7 @@ import com.gammac3.ddlapp.ui.SlideEase
 import com.gammac3.ddlapp.ui.SlideMs
 import com.gammac3.ddlapp.ui.theme.AppPrefs
 import com.gammac3.ddlapp.ui.theme.FontMode
+import com.gammac3.ddlapp.ui.theme.LocalThemeSweep
 import com.gammac3.ddlapp.ui.theme.SerifFont
 import com.gammac3.ddlapp.ui.theme.ThemeMode
 import com.gammac3.ddlapp.ui.theme.UiFont
@@ -523,6 +524,7 @@ private val SegPad = 3.dp
 @Composable
 private fun DarkModeSegmented() {
     val current by AppPrefs.themeMode.collectAsState()
+    val requestTheme = LocalThemeSweep.current
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
     val idx = modes.indexOf(current).coerceAtLeast(0)
     val offset by animateDpAsState(
@@ -564,7 +566,10 @@ private fun DarkModeSegmented() {
                     Modifier
                         .size(SegItemW, SegItemH)
                         .clip(SegThumbShape)
-                        .clickable { AppPrefs.setThemeMode(mode) },
+                        .clickable {
+                            if (requestTheme != null) requestTheme(mode)
+                            else AppPrefs.setThemeMode(mode)
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
