@@ -13,8 +13,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,10 +27,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,11 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -73,6 +70,8 @@ import com.gammac3.ddlapp.ui.theme.LocalThemeSweep
 import com.gammac3.ddlapp.ui.theme.SerifFont
 import com.gammac3.ddlapp.ui.theme.ThemeMode
 import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.homeListCanvasColor
+import com.gammac3.ddlapp.ui.theme.homeListCardColor
 import com.gammac3.ddlapp.ui.theme.paperCardColor
 import com.gammac3.ddlapp.ui.theme.paperCardShadow
 import java.time.LocalDate
@@ -213,7 +212,7 @@ fun DdlSettingsScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(homeListCanvasColor())
             .navigationBarsPadding(),
     ) {
         SettingsTopBar(onBack = onBack)
@@ -226,8 +225,10 @@ fun DdlSettingsScreen(
         ) {
             // ═════ 数据 ═════
             SectionTitle(stringResource(R.string.settings_section_data))
-            SettingsCard {
+            SettingsGroup {
                 SettingsRow(
+                    first = true,
+                    last = false,
                     title = stringResource(R.string.menu_export_json),
                     sub = stringResource(R.string.settings_export_sub),
                     onClick = {
@@ -236,8 +237,9 @@ fun DdlSettingsScreen(
                         )
                     },
                 )
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsRow(
+                    first = false,
+                    last = true,
                     title = stringResource(R.string.menu_import_json),
                     sub = stringResource(R.string.settings_import_sub),
                     onClick = {
@@ -250,8 +252,10 @@ fun DdlSettingsScreen(
 
             // ═════ 提醒 ═════
             SectionTitle(stringResource(R.string.settings_section_reminder))
-            SettingsCard {
+            SettingsGroup {
                 SettingsRow(
+                    first = true,
+                    last = false,
                     title = stringResource(R.string.settings_notifications),
                     status = stringResource(
                         if (notifGranted) R.string.settings_status_on else R.string.settings_status_off,
@@ -264,8 +268,9 @@ fun DdlSettingsScreen(
                         )
                     },
                 )
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsRow(
+                    first = false,
+                    last = true,
                     title = stringResource(R.string.settings_exact_alarm),
                     status = stringResource(
                         if (exactOk) R.string.settings_status_on else R.string.settings_status_off,
@@ -284,60 +289,52 @@ fun DdlSettingsScreen(
 
             // ═════ 外观 ═════
             SectionTitle(stringResource(R.string.settings_section_appearance))
-            SettingsCard {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.settings_dark_mode),
-                            fontFamily = UiFont,
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
+            SettingsGroup {
+                SettingsItem(first = true, last = false) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_theme_half),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp),
                         )
-                        Text(
-                            darkModeSubtitle(),
-                            fontFamily = UiFont,
-                            fontSize = 11.5.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.settings_dark_mode),
+                                fontFamily = UiFont,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                darkModeSubtitle(),
+                                fontFamily = UiFont,
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                        DarkModeSegmented()
                     }
-                    DarkModeSegmented()
                 }
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp)) {
-                    Text(
-                        stringResource(R.string.settings_font),
-                        fontFamily = UiFont,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        fontModeSubtitle(),
-                        fontFamily = UiFont,
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    FontSegmented()
-                    Spacer(Modifier.height(10.dp))
-                    FontSample()
-                }
+                FontStyleRow(first = false, last = true)
             }
 
             // ═════ 关于 ═════
             SectionTitle(stringResource(R.string.settings_section_about))
-            SettingsCard {
+            SettingsGroup {
                 StaticRow(
+                    first = true,
+                    last = false,
                     title = stringResource(R.string.settings_version),
                     value = versionName,
                 )
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 StaticRow(
+                    first = false,
+                    last = true,
                     title = stringResource(R.string.settings_license),
                     value = stringResource(R.string.settings_license_value),
                 )
@@ -392,91 +389,118 @@ private fun SectionTitle(text: String) {
     )
 }
 
-/** 分组纸卡：亮一档纸面 + 四边轻阴影，内容自带行距。 */
+/** 设置分组：同组选项之间留 2dp 缝，与首页列表同一套节奏。 */
 @Composable
-private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
     Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        content = content,
+    )
+}
+
+/** 组内首尾 18dp、相接边角 6dp（与首页卡片同一规则）。 */
+private fun settingsItemShape(first: Boolean, last: Boolean): RoundedCornerShape {
+    val top = if (first) 18.dp else 6.dp
+    val bottom = if (last) 18.dp else 6.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+}
+
+/** 单行纸卡：白纸 + 轻阴影；点击涟漪按卡片圆角裁剪（修复矩形涟漪）。 */
+@Composable
+private fun SettingsItem(
+    first: Boolean,
+    last: Boolean,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    Box(
         Modifier
             .fillMaxWidth()
             .paperCardShadow()
-            .clip(shape)
-            .background(paperCardColor())
-            .padding(horizontal = 16.dp),
-        content = content,
-    )
+            .clip(settingsItemShape(first, last))
+            .background(homeListCardColor())
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {
+        content()
+    }
 }
 
 /** 双行设置行：标题 + 说明，右侧 chevron，整行可点。 */
 @Composable
 private fun SettingsRow(
+    first: Boolean,
+    last: Boolean,
     title: String,
     sub: String? = null,
     status: String? = null,
     statusGood: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                fontFamily = UiFont,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (sub != null) {
+    SettingsItem(first = first, last = last, onClick = onClick) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    sub,
+                    title,
                     fontFamily = UiFont,
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (sub != null) {
+                    Text(
+                        sub,
+                        fontFamily = UiFont,
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+            if (status != null) {
+                Text(
+                    status,
+                    fontFamily = UiFont,
+                    fontSize = 12.5.sp,
+                    color = if (statusGood) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error,
                 )
             }
+            Chevron()
         }
-        if (status != null) {
-            Text(
-                status,
-                fontFamily = UiFont,
-                fontSize = 12.5.sp,
-                color = if (statusGood) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.error,
-            )
-        }
-        Chevron()
     }
 }
 
 /** 静态行：只读信息，右侧是值而非 chevron。 */
 @Composable
-private fun StaticRow(title: String, value: String) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            title,
-            fontFamily = UiFont,
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            value,
-            fontFamily = UiFont,
-            fontSize = 12.5.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun StaticRow(first: Boolean, last: Boolean, title: String, value: String) {
+    SettingsItem(first = first, last = last) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                title,
+                fontFamily = UiFont,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                value,
+                fontFamily = UiFont,
+                fontSize = 12.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -507,11 +531,11 @@ private fun darkModeSubtitle(): String {
 }
 
 @Composable
-private fun fontModeSubtitle(): String {
+private fun fontModeLabel(): String {
     val mode by AppPrefs.fontMode.collectAsState()
     return stringResource(
-        if (mode == FontMode.SERIF) R.string.settings_font_sub_serif
-        else R.string.settings_font_sub_sans
+        if (mode == FontMode.SERIF) R.string.settings_font_default
+        else R.string.settings_font_system
     )
 }
 
@@ -538,7 +562,7 @@ private fun DarkModeSegmented() {
     Box(
         Modifier
             .clip(SegTrackShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(homeListCanvasColor())
             .padding(SegPad),
     ) {
         // 指示块在下，图标在上
@@ -594,101 +618,113 @@ private fun DarkModeSegmented() {
     }
 }
 
-/** 两档文字切换：宋体 / 黑体，选中块整块滑动（胶囊轨道）。 */
+/** 字体样式行：Tt 图标 + 当前档位，整行可点；点开浮层菜单二选一（默认 / 系统）。 */
 @Composable
-private fun FontSegmented() {
+private fun FontStyleRow(first: Boolean, last: Boolean) {
     val current by AppPrefs.fontMode.collectAsState()
-    val modes = listOf(FontMode.SERIF, FontMode.SANS)
-    val idx = modes.indexOf(current).coerceAtLeast(0)
-    val pad = 3.dp
-    val gap = 2.dp
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val thumbW = (maxWidth - pad * 2 - gap) / 2
-        val offset by animateDpAsState(
-            targetValue = (thumbW + gap) * idx,
-            animationSpec = tween(SlideMs, easing = SlideEase),
-            label = "fontThumb",
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(pad),
-        ) {
-            Box(
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SettingsItem(first = first, last = last, onClick = { open = true }) {
+            Row(
                 Modifier
-                    .offset(x = offset)
-                    .width(thumbW)
-                    .height(SegItemH)
-                    .clip(CircleShape)
-                    .background(paperCardColor())
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                modes.forEach { mode ->
-                    val on = mode == current
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(SegItemH)
-                            .clip(CircleShape)
-                            .clickable { AppPrefs.setFontMode(mode) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(
-                                if (mode == FontMode.SERIF) R.string.settings_font_serif
-                                else R.string.settings_font_sans
-                            ),
-                            fontFamily = UiFont,
-                            fontSize = 12.5.sp,
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (on) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_font),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.settings_font_style),
+                        fontFamily = UiFont,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        fontModeLabel(),
+                        fontFamily = UiFont,
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
+        }
+        val accent = MaterialTheme.colorScheme.primary
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = RoundedCornerShape(18.dp),
+            containerColor = paperCardColor(),
+        ) {
+            FontMenuItem(
+                label = stringResource(R.string.settings_font_default),
+                selected = current == FontMode.SERIF,
+                onClick = {
+                    AppPrefs.setFontMode(FontMode.SERIF)
+                    open = false
+                },
+                leading = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_font_app),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                },
+            )
+            FontMenuItem(
+                label = stringResource(R.string.settings_font_system),
+                selected = current == FontMode.SANS,
+                onClick = {
+                    AppPrefs.setFontMode(FontMode.SANS)
+                    open = false
+                },
+                leading = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_theme_phone),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                },
+            )
         }
     }
 }
 
-/** 字样：虚线细边的纸片，直接显示当前字体的样子。 */
+/** 字体菜单项：图标 + 名称，选中项染主色并在行尾打勾。 */
 @Composable
-private fun FontSample() {
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                drawRoundRect(
-                    color = outline,
-                    cornerRadius = CornerRadius(10.dp.toPx()),
-                    style = Stroke(
-                        width = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(
-                            floatArrayOf(4.dp.toPx(), 3.dp.toPx()),
-                        ),
-                    ),
-                )
+private fun FontMenuItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    leading: @Composable () -> Unit,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    DropdownMenuItem(
+        onClick = onClick,
+        modifier = Modifier.width(220.dp),
+        leadingIcon = leading,
+        text = {
+            Text(
+                label,
+                fontFamily = UiFont,
+                fontSize = 15.sp,
+                color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        trailingIcon = {
+            if (selected) {
+                Text("✓", fontSize = 16.sp, color = accent)
             }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(
-            stringResource(R.string.settings_font_sample),
-            fontFamily = SerifFont,
-            fontSize = 17.sp,
-            lineHeight = 26.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            stringResource(R.string.settings_font_sample_note),
-            fontFamily = UiFont,
-            fontSize = 10.5.sp,
-            letterSpacing = 0.6.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
+        },
+    )
 }
+
+

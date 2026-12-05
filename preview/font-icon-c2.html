@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDL 清单 · 字体样式图标 C 方案</title>
+<style>
+:root{--bg:#E7E3D7;--surface:#FAF9F5;--ink:#141413;--muted:#5F5C53;--hairline:#DFDACB;--outline:#C9C4B4;--clay:#D97757;--clay-deep:#A34826;--field:#EDE9DD;--dark:#171614;--dark-ink:#F2EFE6;--serif:Georgia,"Songti SC","SimSun","Source Han Serif SC",serif;--sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{padding:26px 20px 56px;background:var(--bg);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-weight:400;font-size:24px;line-height:1.3;margin:0 0 6px;letter-spacing:.5px}
+h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--clay);margin-left:5px;vertical-align:7px}
+.sub{margin:0 0 20px;font-size:12.5px;line-height:1.7;color:var(--muted);max-width:780px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.opt{background:var(--surface);border-radius:18px;box-shadow:0 0 10px #5a4a3010;padding:18px 16px 16px}
+.opt .tag{font-size:10.5px;letter-spacing:1px;color:var(--muted);margin-bottom:12px}
+.sizes{display:flex;align-items:flex-end;gap:18px;margin-bottom:14px}
+.big{width:96px;height:96px;border-radius:22px;background:var(--field);display:grid;place-items:center;flex:none;color:var(--ink)}
+.big svg{width:64px;height:64px;display:block}
+.chip{width:34px;height:34px;border-radius:9px;background:var(--field);display:grid;place-items:center;flex:none;color:var(--ink)}
+.chip svg{width:24px;height:24px;display:block}
+.tiny{width:24px;height:24px;display:grid;place-items:center;color:var(--ink)}
+.tiny svg{width:22px;height:22px;display:block}
+.opt .name{font:600 15px Georgia,"Songti SC",serif;margin-top:2px}
+.opt .desc{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+.opt .row{margin-top:14px;border-top:1px solid var(--hairline);padding-top:12px;display:flex;align-items:center;gap:12px;font-family:var(--sans)}
+.opt .row .n{font-size:14px}.opt .row .v{font-size:11.5px;color:var(--muted);margin-top:2px}
+.darkstrip{margin-top:12px;background:var(--dark);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;color:var(--dark-ink);font-family:var(--sans)}
+.darkstrip .n{font-size:14px}.darkstrip .v{font-size:11.5px;color:#A9A599;margin-top:2px}
+.darkstrip .chip{background:#26241F}
+@media(max-width:420px){body{padding:20px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>字体样式图标 · C 方案（真字形）<span class="dot"></span></h1>
+<p class="sub">左 A 取 <b>Anthropic Serif Medium</b> 的字形轮廓，右 a 取 <b>微软雅黑</b> 的字形轮廓，已转成纯路径（不依赖设备字体）。C-2 的 a 已按你的要求下移 2px。</p>
+<div class="grid">
+
+<section class="opt">
+  <div class="tag">C-1 · ANTHROPIC SERIF TEXT MEDIUM + 微软雅黑</div>
+  <div class="sizes">
+    <div class="big"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.89 17.78V18.6H5.28V17.78C3.85 17.71 3.54 17.32 4.02 16.09L4.69 14.39H9.64L10.3 16.09C10.78 17.32 10.47 17.71 9.04 17.78V18.6H14.75V17.78C13.81 17.74 13.39 17.46 13.14 16.86L8.44 5.4H7.2L2.49 16.86C2.25 17.46 1.83 17.74 0.89 17.78ZM5.09 13.37 7.16 8.09 9.23 13.37Z"/><path d="M16.91 10.22Q18.22 9.4 19.93 9.4Q23.11 9.4 23.11 12.74V18.39H21.57V17.03H21.53Q20.62 18.6 18.84 18.6Q17.56 18.6 16.8 17.91Q16.05 17.22 16.05 16.04Q16.05 13.58 18.97 13.17L21.57 12.81Q21.57 10.66 19.79 10.66Q18.21 10.66 16.91 11.72ZM19.51 14.26Q18.43 14.41 18.02 14.8Q17.61 15.2 17.61 15.91Q17.61 16.54 18.06 16.94Q18.5 17.34 19.24 17.34Q20.25 17.34 20.91 16.62Q21.57 15.91 21.57 14.83V13.98Z"/></svg></div>
+    <div class="chip"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.89 17.78V18.6H5.28V17.78C3.85 17.71 3.54 17.32 4.02 16.09L4.69 14.39H9.64L10.3 16.09C10.78 17.32 10.47 17.71 9.04 17.78V18.6H14.75V17.78C13.81 17.74 13.39 17.46 13.14 16.86L8.44 5.4H7.2L2.49 16.86C2.25 17.46 1.83 17.74 0.89 17.78ZM5.09 13.37 7.16 8.09 9.23 13.37Z"/><path d="M16.91 10.22Q18.22 9.4 19.93 9.4Q23.11 9.4 23.11 12.74V18.39H21.57V17.03H21.53Q20.62 18.6 18.84 18.6Q17.56 18.6 16.8 17.91Q16.05 17.22 16.05 16.04Q16.05 13.58 18.97 13.17L21.57 12.81Q21.57 10.66 19.79 10.66Q18.21 10.66 16.91 11.72ZM19.51 14.26Q18.43 14.41 18.02 14.8Q17.61 15.2 17.61 15.91Q17.61 16.54 18.06 16.94Q18.5 17.34 19.24 17.34Q20.25 17.34 20.91 16.62Q21.57 15.91 21.57 14.83V13.98Z"/></svg></div>
+    <div class="tiny"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.89 17.78V18.6H5.28V17.78C3.85 17.71 3.54 17.32 4.02 16.09L4.69 14.39H9.64L10.3 16.09C10.78 17.32 10.47 17.71 9.04 17.78V18.6H14.75V17.78C13.81 17.74 13.39 17.46 13.14 16.86L8.44 5.4H7.2L2.49 16.86C2.25 17.46 1.83 17.74 0.89 17.78ZM5.09 13.37 7.16 8.09 9.23 13.37Z"/><path d="M16.91 10.22Q18.22 9.4 19.93 9.4Q23.11 9.4 23.11 12.74V18.39H21.57V17.03H21.53Q20.62 18.6 18.84 18.6Q17.56 18.6 16.8 17.91Q16.05 17.22 16.05 16.04Q16.05 13.58 18.97 13.17L21.57 12.81Q21.57 10.66 19.79 10.66Q18.21 10.66 16.91 11.72ZM19.51 14.26Q18.43 14.41 18.02 14.8Q17.61 15.2 17.61 15.91Q17.61 16.54 18.06 16.94Q18.5 17.34 19.24 17.34Q20.25 17.34 20.91 16.62Q21.57 15.91 21.57 14.83V13.98Z"/></svg></div>
+  </div>
+  <div class="name">Text Medium</div>
+  <div class="desc">为小字号优化，衬线略厚，22–24dp 下更稳</div>
+  <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.89 17.78V18.6H5.28V17.78C3.85 17.71 3.54 17.32 4.02 16.09L4.69 14.39H9.64L10.3 16.09C10.78 17.32 10.47 17.71 9.04 17.78V18.6H14.75V17.78C13.81 17.74 13.39 17.46 13.14 16.86L8.44 5.4H7.2L2.49 16.86C2.25 17.46 1.83 17.74 0.89 17.78ZM5.09 13.37 7.16 8.09 9.23 13.37Z"/><path d="M16.91 10.22Q18.22 9.4 19.93 9.4Q23.11 9.4 23.11 12.74V18.39H21.57V17.03H21.53Q20.62 18.6 18.84 18.6Q17.56 18.6 16.8 17.91Q16.05 17.22 16.05 16.04Q16.05 13.58 18.97 13.17L21.57 12.81Q21.57 10.66 19.79 10.66Q18.21 10.66 16.91 11.72ZM19.51 14.26Q18.43 14.41 18.02 14.8Q17.61 15.2 17.61 15.91Q17.61 16.54 18.06 16.94Q18.5 17.34 19.24 17.34Q20.25 17.34 20.91 16.62Q21.57 15.91 21.57 14.83V13.98Z"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  <div class="darkstrip"><div class="chip"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.89 17.78V18.6H5.28V17.78C3.85 17.71 3.54 17.32 4.02 16.09L4.69 14.39H9.64L10.3 16.09C10.78 17.32 10.47 17.71 9.04 17.78V18.6H14.75V17.78C13.81 17.74 13.39 17.46 13.14 16.86L8.44 5.4H7.2L2.49 16.86C2.25 17.46 1.83 17.74 0.89 17.78ZM5.09 13.37 7.16 8.09 9.23 13.37Z"/><path d="M16.91 10.22Q18.22 9.4 19.93 9.4Q23.11 9.4 23.11 12.74V18.39H21.57V17.03H21.53Q20.62 18.6 18.84 18.6Q17.56 18.6 16.8 17.91Q16.05 17.22 16.05 16.04Q16.05 13.58 18.97 13.17L21.57 12.81Q21.57 10.66 19.79 10.66Q18.21 10.66 16.91 11.72ZM19.51 14.26Q18.43 14.41 18.02 14.8Q17.61 15.2 17.61 15.91Q17.61 16.54 18.06 16.94Q18.5 17.34 19.24 17.34Q20.25 17.34 20.91 16.62Q21.57 15.91 21.57 14.83V13.98Z"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+</section>
+
+<section class="opt">
+  <div class="tag">C-2 · ANTHROPIC SERIF DISPLAY MEDIUM + 微软雅黑（a 下移 2px）</div>
+  <div class="sizes">
+    <div class="big"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></svg></div>
+    <div class="chip"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></svg></div>
+    <div class="tiny"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></svg></div>
+  </div>
+  <div class="name">Display Medium</div>
+  <div class="desc">笔画对比更明显，字形更秀气；a 下移 2px，与 A 错落</div>
+  <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  <div class="darkstrip"><div class="chip"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+</section>
+
+<section class="opt">
+  <div class="tag">原 C · 线描对照</div>
+  <div class="sizes">
+    <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div>
+    <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div>
+    <div class="tiny"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div>
+  </div>
+  <div class="name">Aa 线描（原）</div>
+  <div class="desc">1.6 描边圆头，和全应用线图标语汇一致</div>
+  <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  <div class="darkstrip"><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+</section>
+
+</div>
+</div>
+</body>
+</html>

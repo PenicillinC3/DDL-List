@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDL 清单 · 设置页字体样式预览</title>
+<style>
+:root{
+  --bg:#F0EEE6; --surface:#FAF9F5; --ink:#141413; --muted:#5F5C53;
+  --hairline:#DFDACB; --outline:#C9C4B4; --clay:#D97757; --clay-deep:#A34826;
+  --manilla:#F5E3C7; --field:#EDE9DD;
+  --serif:Georgia,"Songti SC","SimSun","Source Han Serif SC",serif;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}html,body{margin:0}
+body{padding:24px 20px 56px;background:#E7E3D7;color:#141413;font-family:var(--serif);-webkit-font-smoothing:antialiased}
+.wrap{max-width:920px;margin:0 auto}
+h1{font-weight:400;font-size:24px;line-height:1.3;margin:0 0 6px;letter-spacing:.5px}
+h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--clay);margin-left:5px;vertical-align:7px}
+.sub{margin:0 0 18px;font-size:12.5px;line-height:1.7;color:var(--muted);max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:24px}
+.item{text-align:center}
+.label{font:600 14px Georgia,"Songti SC",serif;margin-bottom:10px}
+.phone{width:min(100%,360px);height:640px;margin:auto;border:1px solid #c9c4b4;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 14px 40px #40382620;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);text-align:left}
+.phone.sans{--ui:var(--sans)}
+.phone{--ui:var(--serif)}
+.status{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;color:var(--muted);font-size:11px;flex:none}
+.head{display:flex;align-items:center;padding:8px 16px 6px 20px;gap:14px;flex:none;font-family:var(--ui)}
+.title{font:400 25px/32px Georgia,"Songti SC",serif;letter-spacing:.8px}
+.gear{margin-left:auto;font-size:22px}
+.body{flex:1;overflow:auto;padding:8px 16px 28px;font-family:var(--ui)}
+.section{font-weight:700;font-size:12px;letter-spacing:1.4px;color:var(--muted);margin:14px 2px 8px}
+.card{background:var(--surface);border-radius:18px;box-shadow:0 0 10px #5a4a3010;padding:0 14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0}
+.row .grow{flex:1;min-width:0}
+.row .name{font-size:14px;color:var(--ink)}
+.row .val{font-size:11.5px;color:var(--muted);margin-top:2px}
+.divider{height:1px;background:var(--hairline)}
+/* 深色模式分段控件 */
+.seg{position:relative;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--field);font-family:var(--sans)}
+.seg .opt{padding:7px 10px;border-radius:999px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.seg .opt.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0001}
+/* 字体样式行 */
+.fontrow{cursor:pointer;border-radius:12px;margin:0 -6px;padding-left:6px;padding-right:6px;transition:background .15s}
+.fontrow:hover{background:#00000006}
+.tt{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--field);color:var(--ink);font-family:var(--serif);flex:none}
+.tt b{font-size:19px;font-weight:600;line-height:1}.tt i{font-size:13px;font-style:normal;margin-left:1px;transform:translateY(3px)}
+/* 选择弹窗 */
+.scrim{position:absolute;inset:0;background:#14141355;display:none;align-items:center;justify-content:center;padding:28px}
+.scrim.open{display:flex}
+.dialog{width:100%;max-width:300px;background:var(--surface);border-radius:18px;box-shadow:0 18px 50px #00000040;padding:18px 16px 12px;font-family:var(--ui)}
+.dialog h3{margin:0 0 4px;font-size:16px;font-weight:600;color:var(--ink)}
+.dialog .hint{font-size:11.5px;color:var(--muted);margin:0 0 10px}
+.choice{display:flex;align-items:flex-start;gap:10px;padding:10px 8px;border-radius:12px;cursor:pointer;transition:background .15s}
+.choice:hover{background:#00000006}
+.choice .radio{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--outline);margin-top:2px;flex:none;display:grid;place-items:center}
+.choice.on .radio{border-color:var(--clay-deep)}
+.choice.on .radio::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--clay-deep)}
+.choice .cname{font-size:14px;color:var(--ink)}
+.choice .cdesc{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.dialog .actions{display:flex;justify-content:flex-end;margin-top:8px}
+.dialog .cancel{appearance:none;border:0;background:transparent;color:var(--clay-deep);font-family:var(--ui);font-size:13.5px;padding:9px 12px;border-radius:10px;cursor:pointer}
+.dialog .cancel:hover{background:#00000006}
+.note{margin:12px auto 0;max-width:360px;text-align:left;color:#5F5C53;font-size:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>设置页 · 字体样式<span class="dot"></span></h1>
+<p class="sub">右图为新方案：字体从「分段控件 + 字样样品」改成一行「字体样式」——左侧 Tt 图标，标题下方显示当前档位（默认 / 系统），整行可点；点开弹窗二选一。<b>直接点右图的「字体样式」行试试</b>，选「系统」整台模拟机会换成系统无衬线。</p>
+<div class="grid">
+  <section class="item">
+    <div class="label">当前</div>
+    <div class="phone" id="phoneA">
+      <div class="status"><span>14:18</span><span>5G ▮▮▮</span></div>
+      <div class="head"><span class="title">设置</span><span class="gear">⚙</span></div>
+      <div class="body">
+        <div class="section">外观</div>
+        <div class="card">
+          <div class="row">
+            <div class="grow"><div class="name">深色模式</div><div class="val">跟随系统</div></div>
+            <div class="seg"><span class="opt">浅色</span><span class="opt">深色</span><span class="opt on">跟随系统</span></div>
+          </div>
+          <div class="divider"></div>
+          <div style="padding:12px 0 14px">
+            <div class="name">字体</div>
+            <div class="val">宋体 · 纸墨感</div>
+            <div style="margin-top:10px"><div class="seg" style="width:100%;display:flex"><span class="opt on" style="flex:1;text-align:center">宋体</span><span class="opt" style="flex:1;text-align:center">黑体</span></div></div>
+            <div style="margin-top:10px;background:var(--field);border-radius:12px;padding:12px;text-align:center">
+              <div style="font-size:15px">明天 23:59 前交</div>
+              <div style="font-size:10.5px;color:var(--muted);margin-top:4px">思源宋体 · Timeless Serif ／ 黑体为系统字</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="item">
+    <div class="label">新方案</div>
+    <div class="phone" id="phoneB">
+      <div class="status"><span>14:18</span><span>5G ▮▮▮</span></div>
+      <div class="head"><span class="title">设置</span><span class="gear">⚙</span></div>
+      <div class="body">
+        <div class="section">外观</div>
+        <div class="card">
+          <div class="row">
+            <div class="grow"><div class="name">深色模式</div><div class="val">跟随系统</div></div>
+            <div class="seg"><span class="opt">浅色</span><span class="opt">深色</span><span class="opt on">跟随系统</span></div>
+          </div>
+          <div class="divider"></div>
+          <div class="row fontrow" id="fontRow">
+            <div class="tt"><b>T</b><i>t</i></div>
+            <div class="grow"><div class="name">字体样式</div><div class="val" id="fontVal">默认</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim" id="scrim">
+        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+          <h3 id="dlgTitle">字体样式</h3>
+          <p class="hint">选择整个应用的字体</p>
+          <div class="choice on" data-mode="serif">
+            <span class="radio"></span>
+            <div><div class="cname">默认</div><div class="cdesc">思源宋体 · Timeless，随包字体</div></div>
+          </div>
+          <div class="choice" data-mode="sans">
+            <span class="radio"></span>
+            <div><div class="cname">系统</div><div class="cdesc">跟随系统无衬线字体</div></div>
+          </div>
+          <div class="actions"><button class="cancel" id="cancelBtn">取消</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">行为：点行 → 弹窗（默认 / 系统）→ 点选即生效并关闭；取消不改。副标题随当前档位显示「默认」或「系统」。</div>
+  </section>
+</div>
+</div>
+<script>
+(() => {
+  const phone = document.getElementById('phoneB');
+  const scrim = document.getElementById('scrim');
+  const val = document.getElementById('fontVal');
+  const choices = [...document.querySelectorAll('.choice')];
+  let mode = 'serif';
+  document.getElementById('fontRow').addEventListener('click', () => scrim.classList.add('open'));
+  document.getElementById('cancelBtn').addEventListener('click', () => scrim.classList.remove('open'));
+  scrim.addEventListener('click', (e) => { if (e.target === scrim) scrim.classList.remove('open'); });
+  for (const c of choices) {
+    c.addEventListener('click', () => {
+      mode = c.dataset.mode;
+      for (const x of choices) x.classList.toggle('on', x === c);
+      val.textContent = mode === 'serif' ? '默认' : '系统';
+      phone.classList.toggle('sans', mode === 'sans');
+      setTimeout(() => scrim.classList.remove('open'), 120);
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -26,13 +26,9 @@
     <string name="settings_dark_sub_system">跟随系统</string>
     <string name="settings_dark_sub_light">始终浅色</string>
     <string name="settings_dark_sub_dark">始终深色</string>
-    <string name="settings_font">字体</string>
-    <string name="settings_font_serif">宋体</string>
-    <string name="settings_font_sans">黑体</string>
-    <string name="settings_font_sub_serif">宋体 · 纸墨感</string>
-    <string name="settings_font_sub_sans">黑体 · 系统字</string>
-    <string name="settings_font_sample">明天 23:59 前交</string>
-    <string name="settings_font_sample_note">思源宋体 · Timeless Serif ／ 黑体为系统字</string>
+    <string name="settings_font_style">字体样式</string>
+    <string name="settings_font_default">默认</string>
+    <string name="settings_font_system">系统</string>
     <string name="settings_section_data">数据</string>
     <string name="settings_export_sub">把全部 DDL 存成一份文件</string>
     <string name="settings_import_sub">可从备份追加，或整库覆盖恢复</string>

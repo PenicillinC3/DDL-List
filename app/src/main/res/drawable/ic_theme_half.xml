@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深色模式：太阳 + 月牙 + 圆头斜杠（复刻参考图）。缺口沿斜杠两侧各留 0.9，
+     VectorDrawable 没有遮罩，所以太阳圆盘烘成弓形段、月牙的平边直接算进路径。
+     运行时由 Icon 统一染色（浅色墨黑 / 深色米白）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3,21 L19.1,4.9"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M12.325,9.554 A3.24,3.24 0 1 0 8.054,13.824 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M12.27,7.95 L14.133,6.087 M9.36,6.745 L9.36,4.11 M6.45,7.95 L4.587,6.087 M5.245,10.86 L2.61,10.86 M6.45,13.77 L4.587,15.633"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.05"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M13.093,13.028 A3.416,3.416 0 0 0 18.625,15.87 A4.892,4.892 0 0 1 9.16,16.96 Z"
+        android:fillColor="#FF000000" />
+</vector>
