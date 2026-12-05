@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDL 清单 · 字体样式图标方案</title>
+<style>
+:root{
+  --bg:#E7E3D7; --surface:#FAF9F5; --ink:#141413; --muted:#5F5C53;
+  --hairline:#DFDACB; --outline:#C9C4B4; --clay:#D97757; --clay-deep:#A34826; --field:#EDE9DD;
+  --serif:Georgia,"Songti SC","SimSun","Source Han Serif SC",serif;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}html,body{margin:0}
+body{padding:26px 20px 56px;background:var(--bg);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-weight:400;font-size:24px;line-height:1.3;margin:0 0 6px;letter-spacing:.5px}
+h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--clay);margin-left:5px;vertical-align:7px}
+.sub{margin:0 0 20px;font-size:12.5px;line-height:1.7;color:var(--muted);max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.opt{background:var(--surface);border-radius:18px;box-shadow:0 0 10px #5a4a3010;padding:18px 16px 16px}
+.opt .top{display:flex;align-items:center;gap:14px}
+.big{width:64px;height:64px;border-radius:16px;background:var(--field);display:grid;place-items:center;flex:none;color:var(--ink)}
+.big svg{width:40px;height:40px;display:block}
+.chip{width:34px;height:34px;border-radius:9px;background:var(--field);display:grid;place-items:center;flex:none;color:var(--ink)}
+.chip svg{width:22px;height:22px;display:block}
+.opt .name{font:600 15px Georgia,"Songti SC",serif}
+.opt .desc{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+.opt .row{margin-top:14px;border-top:1px solid var(--hairline);padding-top:12px;display:flex;align-items:center;gap:12px;font-family:var(--sans)}
+.opt .row .n{font-size:14px}
+.opt .row .v{font-size:11.5px;color:var(--muted);margin-top:2px}
+.opt .tag{font-size:10.5px;letter-spacing:1px;color:var(--muted);margin-bottom:10px}
+@media(max-width:420px){body{padding:20px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>字体样式图标 · SVG 方案<span class="dot"></span></h1>
+<p class="sub">设置页「字体样式」行左侧的小图标，24×24 网格、1.6 描边、圆头，随文字颜色走。下面是六个方向，选一个我再落进代码（或指出要改的地方）。</p>
+<div class="grid">
+
+  <section class="opt">
+    <div class="tag">A</div>
+    <div class="top">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 5.8h8.4M7.4 5.8v12.4"/><path d="M13.6 9.4h4.8M16 9.4v7.2c0 .9.6 1.5 1.5 1.5h.6"/></svg></div>
+      <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 5.8h8.4M7.4 5.8v12.4"/><path d="M13.6 9.4h4.8M16 9.4v7.2c0 .9.6 1.5 1.5 1.5h.6"/></svg></div>
+      <div><div class="name">Tt 线描</div><div class="desc">大 T + 小 t，圆头笔画，和系统设置里的图标最接近</div></div>
+    </div>
+    <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 5.8h8.4M7.4 5.8v12.4"/><path d="M13.6 9.4h4.8M16 9.4v7.2c0 .9.6 1.5 1.5 1.5h.6"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  </section>
+
+  <section class="opt">
+    <div class="tag">B</div>
+    <div class="top">
+      <div class="big"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.4h9.6v2.2H8.9V18H6.7V7.6H3z"/><path d="M13.4 9h5.2v1.9h-1.6v4.9c0 .5.2.8.7.8h1V18h-1.4c-1.7 0-2.6-.9-2.6-2.5v-4.6h-1.3z"/></svg></div>
+      <div class="chip"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.4h9.6v2.2H8.9V18H6.7V7.6H3z"/><path d="M13.4 9h5.2v1.9h-1.6v4.9c0 .5.2.8.7.8h1V18h-1.4c-1.7 0-2.6-.9-2.6-2.5v-4.6h-1.3z"/></svg></div>
+      <div><div class="name">Tt 实心</div><div class="desc">实心字形，和纸签按钮同一墨色块语汇，小尺寸更清楚</div></div>
+    </div>
+    <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.4h9.6v2.2H8.9V18H6.7V7.6H3z"/><path d="M13.4 9h5.2v1.9h-1.6v4.9c0 .5.2.8.7.8h1V18h-1.4c-1.7 0-2.6-.9-2.6-2.5v-4.6h-1.3z"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  </section>
+
+  <section class="opt">
+    <div class="tag">C</div>
+    <div class="top">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div>
+      <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div>
+      <div><div class="name">Aa 线描</div><div class="desc">大小写对照，国际通用字形图标，但与「中文宋体」的气质稍远</div></div>
+    </div>
+    <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.2L8 5.6l4.8 12.6"/><path d="M5.2 13.4h5.6"/><circle cx="17.2" cy="14.4" r="2.9"/><path d="M20.1 11.1v7.1"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  </section>
+
+  <section class="opt">
+    <div class="tag">D</div>
+    <div class="top">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.4L8.8 4.8l4.8 11.6"/><path d="M6.2 11.6h5.2"/><path d="M2.6 19.6h18.8"/><path d="M15.4 4.8h5.8" stroke-dasharray="2.2 2.2"/></svg></div>
+      <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.4L8.8 4.8l4.8 11.6"/><path d="M6.2 11.6h5.2"/><path d="M2.6 19.6h18.8"/><path d="M15.4 4.8h5.8" stroke-dasharray="2.2 2.2"/></svg></div>
+      <div><div class="name">A + 基线</div><div class="desc">字形加基线与字高参考线，像字体设计工具，书卷气最足</div></div>
+    </div>
+    <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.4L8.8 4.8l4.8 11.6"/><path d="M6.2 11.6h5.2"/><path d="M2.6 19.6h18.8"/><path d="M15.4 4.8h5.8" stroke-dasharray="2.2 2.2"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  </section>
+
+  <section class="opt">
+    <div class="tag">E</div>
+    <div class="top">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.2h7.2M8 5.2v13.6"/><path d="M14.6 9.8h4.6M16.9 9.8v7c0 .9.6 1.5 1.5 1.5h.4"/><path d="M3 21.4h18" stroke-dasharray="2.2 2.2"/></svg></div>
+      <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.2h7.2M8 5.2v13.6"/><path d="M14.6 9.8h4.6M16.9 9.8v7c0 .9.6 1.5 1.5 1.5h.4"/><path d="M3 21.4h18" stroke-dasharray="2.2 2.2"/></svg></div>
+      <div><div class="name">Tt 落基线</div><div class="desc">T 与 t 共踩一条基线，暗示「排版」，比 A 多一层含义</div></div>
+    </div>
+    <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.2h7.2M8 5.2v13.6"/><path d="M14.6 9.8h4.6M16.9 9.8v7c0 .9.6 1.5 1.5 1.5h.4"/><path d="M3 21.4h18" stroke-dasharray="2.2 2.2"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  </section>
+
+  <section class="opt">
+    <div class="tag">F</div>
+    <div class="top">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.4" r="1.1" fill="currentColor" stroke="none"/><path d="M6.2 9h11.6"/><path d="M12 9l-6.2 9.4M12 9l6.2 9.4"/></svg></div>
+      <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.4" r="1.1" fill="currentColor" stroke="none"/><path d="M6.2 9h11.6"/><path d="M12 9l-6.2 9.4M12 9l6.2 9.4"/></svg></div>
+      <div><div class="name">文</div><div class="desc">纯中文意象，宋体应用里最贴题；英文界面下语义稍弱</div></div>
+    </div>
+    <div class="row"><div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.4" r="1.1" fill="currentColor" stroke="none"/><path d="M6.2 9h11.6"/><path d="M12 9l-6.2 9.4M12 9l6.2 9.4"/></svg></div><div><div class="n">字体样式</div><div class="v">默认</div></div></div>
+  </section>
+
+</div>
+</div>
+</body>
+</html>

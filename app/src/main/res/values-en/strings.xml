@@ -26,13 +26,9 @@
     <string name="settings_dark_sub_system">Follow system</string>
     <string name="settings_dark_sub_light">Always light</string>
     <string name="settings_dark_sub_dark">Always dark</string>
-    <string name="settings_font">Typeface</string>
-    <string name="settings_font_serif">Serif</string>
-    <string name="settings_font_sans">Sans</string>
-    <string name="settings_font_sub_serif">Serif · ink on paper</string>
-    <string name="settings_font_sub_sans">Sans · system font</string>
-    <string name="settings_font_sample">Due tomorrow 23:59</string>
-    <string name="settings_font_sample_note">Source Han Serif · Timeless Serif / Sans uses the system font</string>
+    <string name="settings_font_style">Font style</string>
+    <string name="settings_font_default">Default</string>
+    <string name="settings_font_system">System</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_export_sub">Save all DDLs to one file</string>
     <string name="settings_import_sub">Append from a backup, or fully restore</string>

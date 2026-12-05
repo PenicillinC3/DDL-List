@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 字体样式·默认：软件图标的单色版（票根），只有墨色与透明，运行时由 Icon 统一染色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="64"
+        android:pivotY="62.5"
+        android:rotation="-7"
+        android:scaleX="0.266"
+        android:scaleY="0.266"
+        android:translateX="-52"
+        android:translateY="-50.5">
+        <path
+            android:pathData="M35,23 H93 A4,4 0 0 1 97,27 V101 L89,96 81,102 73,96 64,102 55,96 47,102 39,96 31,101 V27 A4,4 0 0 1 35,23 Z"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="3.4"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M35,23 H93 A4,4 0 0 1 97,27 V40 H31 V27 A4,4 0 0 1 35,23 Z"
+            android:fillColor="#FF000000" />
+        <path
+            android:pathData="M42,54 L46,58 53,50 M42,73 L46,77 53,69 M62,55 H84 M62,74 H78"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
