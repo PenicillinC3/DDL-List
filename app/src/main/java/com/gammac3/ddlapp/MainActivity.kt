@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gammac3.ddlapp.model.DdlRow
@@ -54,10 +55,10 @@ class MainActivity : ComponentActivity() {
             val sweep = remember { ThemeSweep() }
             val scope = rememberCoroutineScope()
             DdlAppTheme {
-                // 设置页点深色模式时走这里：录旧帧、换主题、斜向扫影。
-                val requestThemeWithSweep: (ThemeMode) -> Unit = { mode ->
+                // 设置页点深色模式时走这里：录旧帧、换主题、从点击位置扩散揭幕。
+                val requestThemeWithSweep: (ThemeMode, Offset) -> Unit = { mode, origin ->
                     if (AppPrefs.themeMode.value != mode) {
-                        scope.launch { sweep.run { AppPrefs.setThemeMode(mode) } }
+                        scope.launch { sweep.run(origin) { AppPrefs.setThemeMode(mode) } }
                     }
                 }
                 CompositionLocalProvider(LocalThemeSweep provides requestThemeWithSweep) {

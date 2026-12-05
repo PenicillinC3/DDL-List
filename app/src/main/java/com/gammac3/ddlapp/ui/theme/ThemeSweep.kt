@@ -1,9 +1,9 @@
 package com.gammac3.ddlapp.ui.theme
 
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.compose.animation.core.CubicBezierEasing
@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -31,19 +32,28 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 
-// 换肤动效：斜向柔边扫影（C 版）。
-// 切主题前把当前整页录进一个 GraphicsLayer 并截成位图，新主题照常渲染；
-// 旧帧盖在最上层，一条 135° 的柔边渐变把它从左上一路擦到右下——新主题被「扫」出来。
-// 与筛选/换页同一条 ease-in-out；整页都在变，所以时长更长（470ms）。
-const val ThemeSweepMs = 470
+// 换肤动效：从点击处扩散的柔边圆形揭幕（A 版）。
+// 切主题前把当前整页录进一个 GraphicsLayer 并截成位图；旧帧盖在最上层，
+// 从模式图标位置扩大的柔边圆擦除旧画面，露出新主题。
+const val ThemeSweepMs = 380
 
 val ThemeSweepEase = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 
-// 柔边占渐变轴的比例（预览里是 ±11%）。
-private const val SweepSoft = 0.11f
+private const val SweepSoft = 0.12f
+
+internal fun themeSweepRadius(width: Float, height: Float, origin: Offset, progress: Float): Float {
+    val cx = origin.x.coerceIn(0f, width)
+    val cy = origin.y.coerceIn(0f, height)
+    return maxOf(
+        kotlin.math.hypot(cx, cy),
+        kotlin.math.hypot(width - cx, cy),
+        kotlin.math.hypot(cx, height - cy),
+        kotlin.math.hypot(width - cx, height - cy),
+    ) * progress
+}
 
 /**
- * 由 MainActivity 持有：录旧帧、换肤、扫影三步串在这里。
+ * 由 MainActivity 持有：录旧帧、换肤、圆形扩散三步串在这里。
  * [frame] 非空时 [ThemeSweepHost] 把它画在内容之上。
  */
 @Stable
@@ -59,6 +69,8 @@ class ThemeSweep internal constructor() {
         private set
 
     private var running = false
+    internal var origin by mutableStateOf(Offset.Zero)
+        private set
 
     /** 把当前组合的 layer 绑上来；重组换了新 layer 也会跟着更新。 */
     internal fun bind(bindLayer: () -> GraphicsLayer) {
@@ -66,10 +78,10 @@ class ThemeSweep internal constructor() {
     }
 
     /**
-     * 录一帧 → 执行 [apply]（改主题）→ 把旧帧斜向扫掉。
+     * 录一帧 → 执行 [apply]（改主题）→ 从点击位置以柔边圆扩散擦除旧帧。
      * 录帧失败或上一次还没扫完时直接换肤，功能优先。
      */
-    suspend fun run(apply: () -> Unit) {
+    suspend fun run(origin: Offset, apply: () -> Unit) {
         val gl = layer
         if (running || gl == null) {
             apply()
@@ -81,6 +93,7 @@ class ThemeSweep internal constructor() {
             return
         }
         running = true
+        this.origin = origin
         // 先把旧帧顶上去，再换主题：同一帧重组，不会有一瞬新主题裸露。
         frame = snap
         progress = 0f
@@ -97,11 +110,11 @@ class ThemeSweep internal constructor() {
 }
 
 /** 换肤触发入口；设置页通过它调，避免直接改偏好绕过动效。 */
-val LocalThemeSweep = staticCompositionLocalOf<((ThemeMode) -> Unit)?> { null }
+val LocalThemeSweep = staticCompositionLocalOf<((ThemeMode, Offset) -> Unit)?> { null }
 
 /**
  * 内容外包一层：把内容录进 [ThemeSweep] 的 GraphicsLayer（供 toImageBitmap 抓帧），
- * 有旧帧时再把旧帧按进度扫掉。
+ * 有旧帧时再把旧帧按进度圆形扩散擦除。
  */
 @Composable
 fun ThemeSweepHost(sweep: ThemeSweep, content: @Composable () -> Unit) {
@@ -121,49 +134,38 @@ fun ThemeSweepHost(sweep: ThemeSweep, content: @Composable () -> Unit) {
         }
         val frame = sweep.frame
         if (frame != null) {
-            Canvas(Modifier.fillMaxSize()) { drawSweep(frame, sweep.progress) }
+            Canvas(Modifier.fillMaxSize()) { drawSweep(frame, sweep.progress, sweep.origin) }
         }
     }
 }
 
-private fun DrawScope.drawSweep(frame: ImageBitmap, eased: Float) {
+private fun DrawScope.drawSweep(frame: ImageBitmap, eased: Float, origin: Offset) {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return
 
-    // 扫影头部沿渐变轴从 -16% 走到 126%，柔边 ±11%。
-    // 头部之后（左上侧）的旧帧已被扫走 → alpha 0；之前（右下侧）还没扫到 → alpha 1。
-    val head = -0.16f + eased * 1.42f
-    val tail = head + SweepSoft * 2f
-    if (head >= 1f) return
+    val cx = origin.x.coerceIn(0f, w)
+    val cy = origin.y.coerceIn(0f, h)
+    val radius = themeSweepRadius(w, h, origin, eased)
+    val soft = (radius * SweepSoft).coerceAtLeast(10f)
+    val inner = (radius - soft).coerceAtLeast(0f)
+    val outer = (radius + soft).coerceAtLeast(1f)
 
     val bmp = frame.asAndroidBitmap()
     drawIntoCanvas { canvas ->
         val nc = canvas.nativeCanvas
         val save = nc.saveLayer(0f, 0f, w, h, null)
         nc.drawBitmap(bmp, null, RectF(0f, 0f, w, h), null)
-
-        if (tail > 0f) {
-            // 左上段抹掉（0），右下段保留（1），中间柔边过渡。DST_IN 只作用于旧帧。
-            val a = head.coerceIn(0f, 1f)
-            val b = tail.coerceIn(0f, 1f)
-            val positions = ArrayList<Float>(4)
-            val colors = ArrayList<Int>(4)
-            positions += 0f; colors += 0
-            if (a > 0f) { positions += a; colors += 0 }
-            if (b > a) { positions += b; colors += 0xFF000000.toInt() }
-            if (b < 1f) { positions += 1f; colors += 0xFF000000.toInt() }
-            if (positions.size >= 2) {
-                val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = LinearGradient(
-                        0f, 0f, w, h,
-                        colors.toIntArray(), positions.toFloatArray(), Shader.TileMode.CLAMP,
-                    )
-                    xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-                }
-                nc.drawRect(0f, 0f, w, h, mask)
-            }
+        val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                cx, cy, outer,
+                intArrayOf(0, 0, 0xFF000000.toInt(), 0xFF000000.toInt()),
+                floatArrayOf(0f, (inner / outer).coerceIn(0f, 1f), 1f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
         }
+        nc.drawRect(0f, 0f, w, h, mask)
         nc.restoreToCount(save)
     }
 }

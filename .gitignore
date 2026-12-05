@@ -20,3 +20,5 @@ captures/
 __pycache__/
 ddl-list.json
 .claude/
+# Claude 本地指引，不入库
+CLAUDE.md

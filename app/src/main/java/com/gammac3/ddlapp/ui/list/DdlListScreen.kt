@@ -116,7 +116,9 @@ import com.gammac3.ddlapp.ui.SlideEase
 import com.gammac3.ddlapp.ui.SlideMs
 import com.gammac3.ddlapp.ui.theme.Clay
 import com.gammac3.ddlapp.ui.theme.FigureFont
+import com.gammac3.ddlapp.ui.theme.HomeCanvas
 import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.homeListCanvasColor
 import com.gammac3.ddlapp.ui.theme.SerifFont
 import java.time.ZoneId
 import kotlin.math.exp
@@ -348,10 +350,10 @@ fun DdlListScreen(
                     pageTombs.groupBy { DdlGrouper.groupOf(it.row, now, zone) }
                 }
                 LazyColumn(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                    Modifier.fillMaxSize().background(homeListCanvasColor()),
                     state = listStates.getValue(pageFilter),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     if (pageRows.isEmpty() && pageTombs.isEmpty()) {
                         item(key = "empty") {
@@ -449,13 +451,14 @@ fun DdlListScreen(
                                         row = item.row,
                                         nowMillis = now,
                                         overdue = group == DdlGroup.OVERDUE,
-                                        onClick = { onEdit(item.row) },
-                                        onDelete = { viewModel.delete(item.row) },
-                                        onToggleDone = { viewModel.toggleDone(item.row) },
                                         onPostpone = { target ->
                                             if (target == null) onEdit(item.row)
                                             else viewModel.postpone(item.row.id, target)
                                         },
+                                        shape = listItemShape(display, display.indexOf(item)),
+                                        onClick = { onEdit(item.row) },
+                                        onDelete = { viewModel.delete(item.row) },
+                                        onToggleDone = { viewModel.toggleDone(item.row) },
                                         modifier = Modifier.animateItem(),
                                     )
                                     is ListItem.TombV -> TombCard(
@@ -697,6 +700,7 @@ private fun SwipeRow(
     onDelete: () -> Unit,
     onToggleDone: () -> Unit,
     onPostpone: (Long?) -> Unit,
+    shape: RoundedCornerShape = RoundedCornerShape(18.dp),
     modifier: Modifier = Modifier,
 ) {
     // 手势自绘（R44 立骨架，R46 重做映射）：左划最多拖到恰好露出「删除」即停靠；悬停中
@@ -862,12 +866,25 @@ private fun SwipeRow(
                     }
                 },
         ) {
-            DdlItemCard(row = row, nowMillis = nowMillis, overdue = overdue, onPostpone = onPostpone)
+            DdlItemCard(
+                row = row,
+                nowMillis = nowMillis,
+                overdue = overdue,
+                onPostpone = onPostpone,
+                shape = shape,
+            )
         }
     }
 }
 
-/** 组内展示序列：真行 + 墓碑槽（按截止时刻回插原位，保证组内列序一致）。 */
+private fun listItemShape(items: List<ListItem>, index: Int): RoundedCornerShape {
+    val first = index == 0
+    val last = index == items.lastIndex
+    val top = if (first) 18.dp else 6.dp
+    val bottom = if (last) 18.dp else 6.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+}
+
 private sealed interface ListItem {
     data class RowV(val row: DdlRow) : ListItem
     data class TombV(val tomb: Tombstone) : ListItem

@@ -47,7 +47,7 @@ import com.gammac3.ddlapp.ui.theme.DataFont
 import com.gammac3.ddlapp.ui.theme.FigureFont
 import com.gammac3.ddlapp.ui.theme.UiFont
 import com.gammac3.ddlapp.ui.theme.SerifFont
-import com.gammac3.ddlapp.ui.theme.paperCardColor
+import com.gammac3.ddlapp.ui.theme.homeListCardColor
 import com.gammac3.ddlapp.ui.theme.paperCardShadow
 import java.time.Instant
 import java.time.ZoneId
@@ -61,6 +61,7 @@ fun DdlItemCard(
     nowMillis: Long,
     overdue: Boolean,
     onPostpone: (Long?) -> Unit = {},
+    shape: RoundedCornerShape = RoundedCornerShape(18.dp),
     modifier: Modifier = Modifier,
 ) {
     // 纯展示卡（R46）：此前 Card(onClick=…) 是高层 clickable，会参与横向手势竞争——
@@ -68,13 +69,12 @@ fun DdlItemCard(
     // SwipeRow 在随手势移动的前景容器上处理卡片点按。
     // 例外（v1.15.0 顺延 chip）：卡内唯一可点区，hit 区小而独立，拖动不入此层。
     val context = LocalContext.current
-    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .paperCardShadow()
+            .paperCardShadow(cornerRadius = 18.dp)
             .clip(shape)
-            .background(paperCardColor()),
+            .background(homeListCardColor()),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
             Text(

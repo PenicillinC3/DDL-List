@@ -50,9 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -222,53 +224,6 @@ fun DdlSettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
         ) {
-            // ═════ 外观 ═════
-            SectionTitle(stringResource(R.string.settings_section_appearance))
-            SettingsCard {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.settings_dark_mode),
-                            fontFamily = UiFont,
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            darkModeSubtitle(),
-                            fontFamily = UiFont,
-                            fontSize = 11.5.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                    DarkModeSegmented()
-                }
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp)) {
-                    Text(
-                        stringResource(R.string.settings_font),
-                        fontFamily = UiFont,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        fontModeSubtitle(),
-                        fontFamily = UiFont,
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    FontSegmented()
-                    Spacer(Modifier.height(10.dp))
-                    FontSample()
-                }
-            }
-
             // ═════ 数据 ═════
             SectionTitle(stringResource(R.string.settings_section_data))
             SettingsCard {
@@ -325,6 +280,53 @@ fun DdlSettingsScreen(
                         )
                     },
                 )
+            }
+
+            // ═════ 外观 ═════
+            SectionTitle(stringResource(R.string.settings_section_appearance))
+            SettingsCard {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.settings_dark_mode),
+                            fontFamily = UiFont,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            darkModeSubtitle(),
+                            fontFamily = UiFont,
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    DarkModeSegmented()
+                }
+                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp)) {
+                    Text(
+                        stringResource(R.string.settings_font),
+                        fontFamily = UiFont,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        fontModeSubtitle(),
+                        fontFamily = UiFont,
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    FontSegmented()
+                    Spacer(Modifier.height(10.dp))
+                    FontSample()
+                }
             }
 
             // ═════ 关于 ═════
@@ -525,6 +527,7 @@ private val SegPad = 3.dp
 private fun DarkModeSegmented() {
     val current by AppPrefs.themeMode.collectAsState()
     val requestTheme = LocalThemeSweep.current
+    val density = LocalDensity.current
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
     val idx = modes.indexOf(current).coerceAtLeast(0)
     val offset by animateDpAsState(
@@ -562,12 +565,18 @@ private fun DarkModeSegmented() {
                         ThemeMode.DARK -> R.string.settings_theme_dark
                     }
                 )
+                val originInRoot = with(density) {
+                    Offset(
+                        x = (SegPad + (SegItemW + SegGap) * i + SegItemW / 2).toPx(),
+                        y = (SegPad + SegItemH / 2).toPx(),
+                    )
+                }
                 Box(
                     Modifier
                         .size(SegItemW, SegItemH)
                         .clip(SegThumbShape)
                         .clickable {
-                            if (requestTheme != null) requestTheme(mode)
+                            if (requestTheme != null) requestTheme(mode, originInRoot)
                             else AppPrefs.setThemeMode(mode)
                         },
                     contentAlignment = Alignment.Center,

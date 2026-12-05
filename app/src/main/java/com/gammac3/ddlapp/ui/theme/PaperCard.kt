@@ -1,5 +1,6 @@
 package com.gammac3.ddlapp.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,14 +44,12 @@ fun Modifier.paperCardShadow(
     blurRadius: Dp = 10.dp,
 ): Modifier {
     val dark = isDarkSurface()
-    // 浅色极淡（6%），暗色略深（22%）才能从炭黑底透出来。
     val shadowColor = if (dark) Color.Black else Color(0xFF5A4A30)
     val targetAlpha = if (dark) 0.22f else 0.06f
     val density = LocalDensity.current
     val radiusPx = with(density) { cornerRadius.toPx() }
     val blurPx = with(density) { blurRadius.toPx() }
 
-    // N 层等量低透明度叠加：卡片边缘处 N 层全叠≈目标 alpha，向外逐层递减。
     val perLayerAlpha =
         1f - (1f - targetAlpha).toDouble().pow(1.0 / ShadowLayers).toFloat()
 
@@ -66,6 +65,14 @@ fun Modifier.paperCardShadow(
         }
     }
 }
+
+@Composable
+fun homeListCanvasColor(): Color =
+    if (isDarkSurface()) MaterialTheme.colorScheme.background else HomeCanvas
+
+@Composable
+fun homeListCardColor(): Color =
+    if (isDarkSurface()) paperCardColor() else HomeCard
 
 /** 纸卡纸面：暗色提亮一档，让阴影有东西可衬。 */
 @Composable
