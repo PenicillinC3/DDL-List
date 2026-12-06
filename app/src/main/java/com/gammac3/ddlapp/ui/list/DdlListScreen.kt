@@ -353,7 +353,7 @@ fun DdlListScreen(
                     Modifier.fillMaxSize().background(homeListCanvasColor()),
                     state = listStates.getValue(pageFilter),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (pageRows.isEmpty() && pageTombs.isEmpty()) {
                         item(key = "empty") {

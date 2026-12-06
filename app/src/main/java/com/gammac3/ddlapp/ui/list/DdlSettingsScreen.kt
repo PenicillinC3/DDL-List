@@ -73,7 +73,6 @@ import com.gammac3.ddlapp.ui.theme.UiFont
 import com.gammac3.ddlapp.ui.theme.homeListCanvasColor
 import com.gammac3.ddlapp.ui.theme.homeListCardColor
 import com.gammac3.ddlapp.ui.theme.paperCardColor
-import com.gammac3.ddlapp.ui.theme.paperCardShadow
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -389,12 +388,12 @@ private fun SectionTitle(text: String) {
     )
 }
 
-/** 设置分组：同组选项之间留 2dp 缝，与首页列表同一套节奏。 */
+/** 设置分组：同组选项之间留 6dp 缝，与首页列表同一套节奏。 */
 @Composable
 private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
     )
 }
@@ -406,7 +405,7 @@ private fun settingsItemShape(first: Boolean, last: Boolean): RoundedCornerShape
     return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 }
 
-/** 单行纸卡：白纸 + 轻阴影；点击涟漪按卡片圆角裁剪（修复矩形涟漪）。 */
+/** 单行纸卡：白纸、无投影；点击涟漪按卡片圆角裁剪（修复矩形涟漪）。 */
 @Composable
 private fun SettingsItem(
     first: Boolean,
@@ -417,7 +416,6 @@ private fun SettingsItem(
     Box(
         Modifier
             .fillMaxWidth()
-            .paperCardShadow()
             .clip(settingsItemShape(first, last))
             .background(homeListCardColor())
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),

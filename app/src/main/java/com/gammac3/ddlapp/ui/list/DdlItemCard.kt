@@ -48,7 +48,6 @@ import com.gammac3.ddlapp.ui.theme.FigureFont
 import com.gammac3.ddlapp.ui.theme.UiFont
 import com.gammac3.ddlapp.ui.theme.SerifFont
 import com.gammac3.ddlapp.ui.theme.homeListCardColor
-import com.gammac3.ddlapp.ui.theme.paperCardShadow
 import java.time.Instant
 import java.time.ZoneId
 
@@ -72,7 +71,6 @@ fun DdlItemCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .paperCardShadow(cornerRadius = 18.dp)
             .clip(shape)
             .background(homeListCardColor()),
     ) {
