@@ -27,7 +27,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 .topbar .t{font-size:17px;letter-spacing:1px}
 .scroll{flex:1;overflow:auto;padding:0 16px 28px;font-family:var(--ui)}
 .section{font-weight:700;font-size:12px;letter-spacing:1.4px;color:var(--muted);margin:16px 2px 8px}
-.group{display:flex;flex-direction:column;gap:6px}
+.group{display:flex;flex-direction:column;gap:4px}
 .card{background:var(--surface);padding:12px 16px;display:flex;align-items:center;gap:12px;min-height:56px}
 .card.first{border-radius:18px 18px 6px 6px}
 .card.mid{border-radius:6px}
@@ -68,7 +68,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 <body>
 <div class="wrap">
 <h1>设置页 · 分组卡片 + 字体浮层<span class="dot"></span></h1>
-<p class="sub">与首页同一套卡片规则：每项独立卡片，同组相邻项之间 6px 缝、相接边角 6px，组首尾 18px；浅色画布 <b>#F9F9F7</b> / 卡片纯白，深色画布 <b>#171614</b> / 卡片 <b>#26241F</b>。卡片无投影，靠画布与卡片的明度差分层。深色模式行左侧是最新落进代码的「日 / 月」单色图标（太阳 + 月牙 + 圆头斜杠），随主题染墨黑 / 米白。点「字体样式」行可看浮层菜单，两版都可点。</p>
+<p class="sub">与首页同一套卡片规则：每项独立卡片，同组相邻项之间 4px 缝、相接边角 6px，组首尾 18px；浅色画布 <b>#F9F9F7</b> / 卡片纯白，深色画布 <b>#171614</b> / 卡片 <b>#26241F</b>。卡片无投影，靠画布与卡片的明度差分层。深色模式行左侧是最新落进代码的「日 / 月」单色图标（太阳 + 月牙 + 圆头斜杠），随主题染墨黑 / 米白。点「字体样式」行可看浮层菜单，两版都可点。</p>
 <div class="stage">
 
   <!-- 浅色 -->
@@ -99,14 +99,14 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
           </div>
         </div>
         <div class="card last click fontRow">
-          <span class="tt"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></svg></span>
+          <span class="tt"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><g transform="translate(0 -2)"><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></g></svg></span>
           <div class="grow"><div class="name">字体样式</div><div class="val fontVal">默认</div></div>
         </div>
       </div>
 
       <div class="section">关于</div>
       <div class="group">
-        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.1</span></div>
+        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.3</span></div>
         <div class="card last"><div class="grow"><div class="name">字体许可</div></div><span class="val" style="margin:0">OFL &amp; Timeless</span></div>
       </div>
     </div>
@@ -151,14 +151,14 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
           </div>
         </div>
         <div class="card last click fontRow">
-          <span class="tt"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></svg></span>
+          <span class="tt"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M0.8 17.81V18.6H4.97V17.81C3.78 17.73 3.27 17.37 3.77 16.18L4.57 14.27H9.76L10.57 16.18C11.07 17.37 10.56 17.73 9.36 17.81V18.6H14.83V17.81C13.93 17.74 13.62 17.46 13.3 16.74L8.36 5.4H7.27L2.34 16.74C2.03 17.46 1.7 17.74 0.8 17.81ZM4.98 13.28 7.17 8.08 9.35 13.28Z"/><g transform="translate(0 -2)"><path d="M16.99 12.22Q18.3 11.4 20.02 11.4Q23.2 11.4 23.2 14.74V20.39H21.66V19.03H21.62Q20.7 20.6 18.92 20.6Q17.64 20.6 16.89 19.91Q16.13 19.22 16.13 18.04Q16.13 15.58 19.05 15.17L21.66 14.81Q21.66 12.66 19.88 12.66Q18.29 12.66 16.99 13.72ZM19.6 16.26Q18.52 16.41 18.11 16.8Q17.7 17.2 17.7 17.91Q17.7 18.54 18.14 18.94Q18.59 19.34 19.32 19.34Q20.34 19.34 21 18.62Q21.66 17.91 21.66 16.83V15.98Z"/></g></svg></span>
           <div class="grow"><div class="name">字体样式</div><div class="val fontVal">默认</div></div>
         </div>
       </div>
 
       <div class="section">关于</div>
       <div class="group">
-        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.1</span></div>
+        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.3</span></div>
         <div class="card last"><div class="grow"><div class="name">字体许可</div></div><span class="val" style="margin:0">OFL &amp; Timeless</span></div>
       </div>
     </div>
