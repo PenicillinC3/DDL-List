@@ -27,9 +27,8 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 .topbar .t{font-size:17px;letter-spacing:1px}
 .scroll{flex:1;overflow:auto;padding:0 16px 28px;font-family:var(--ui)}
 .section{font-weight:700;font-size:12px;letter-spacing:1.4px;color:var(--muted);margin:16px 2px 8px}
-.group{display:flex;flex-direction:column;gap:2px}
-.card{background:var(--surface);box-shadow:0 0 10px #5a4a3010;padding:12px 16px;display:flex;align-items:center;gap:12px;min-height:56px}
-.phone.dark .card{box-shadow:0 0 10px #00000045}
+.group{display:flex;flex-direction:column;gap:6px}
+.card{background:var(--surface);padding:12px 16px;display:flex;align-items:center;gap:12px;min-height:56px}
 .card.first{border-radius:18px 18px 6px 6px}
 .card.mid{border-radius:6px}
 .card.last{border-radius:6px 6px 18px 18px}
@@ -69,7 +68,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 <body>
 <div class="wrap">
 <h1>设置页 · 分组卡片 + 字体浮层<span class="dot"></span></h1>
-<p class="sub">与首页同一套卡片规则：每项独立卡片，同组相邻项之间 2px 缝、相接边角 6px，组首尾 18px；浅色画布 <b>#F9F9F7</b> / 卡片纯白，深色画布 <b>#171614</b> / 卡片 <b>#26241F</b>。深色模式行左侧是最新落进代码的「日 / 月」单色图标（太阳 + 月牙 + 圆头斜杠），随主题染墨黑 / 米白。点「字体样式」行可看浮层菜单，两版都可点。</p>
+<p class="sub">与首页同一套卡片规则：每项独立卡片，同组相邻项之间 6px 缝、相接边角 6px，组首尾 18px；浅色画布 <b>#F9F9F7</b> / 卡片纯白，深色画布 <b>#171614</b> / 卡片 <b>#26241F</b>。卡片无投影，靠画布与卡片的明度差分层。深色模式行左侧是最新落进代码的「日 / 月」单色图标（太阳 + 月牙 + 圆头斜杠），随主题染墨黑 / 米白。点「字体样式」行可看浮层菜单，两版都可点。</p>
 <div class="stage">
 
   <!-- 浅色 -->
@@ -107,7 +106,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 
       <div class="section">关于</div>
       <div class="group">
-        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.0</span></div>
+        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.1</span></div>
         <div class="card last"><div class="grow"><div class="name">字体许可</div></div><span class="val" style="margin:0">OFL &amp; Timeless</span></div>
       </div>
     </div>
@@ -159,7 +158,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 
       <div class="section">关于</div>
       <div class="group">
-        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.0</span></div>
+        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.1</span></div>
         <div class="card last"><div class="grow"><div class="name">字体许可</div></div><span class="val" style="margin:0">OFL &amp; Timeless</span></div>
       </div>
     </div>
