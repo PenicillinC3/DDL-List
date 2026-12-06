@@ -388,12 +388,12 @@ private fun SectionTitle(text: String) {
     )
 }
 
-/** 设置分组：同组选项之间留 6dp 缝，与首页列表同一套节奏。 */
+/** 设置分组：同组选项之间留 4dp 缝（首页列表是 6dp，设置项更紧凑）。 */
 @Composable
 private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
     )
 }
