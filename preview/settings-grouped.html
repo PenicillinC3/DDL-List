@@ -6,7 +6,7 @@
 <title>DDL 清单 · 设置页预览（浅色 / 深色）</title>
 <style>
 :root{
-  --bg:#F9F9F7; --surface:#FFFFFF; --ink:#141413; --muted:#5F5C53;
+  --bg:#F3F4EF; --surface:#FFFFFF; --ink:#141413; --muted:#5F5C53;
   --hairline:#DFDACB; --outline:#C9C4B4; --clay:#D97757; --clay-deep:#A34826; --rust:#9C3D24;
   --manilla:#F5E3C7; --field:#EDE9DD;
   --serif:Georgia,"Songti SC","SimSun","Source Han Serif SC",serif;
@@ -19,16 +19,24 @@ h1{font-weight:400;font-size:24px;line-height:1.3;margin:0 0 6px;letter-spacing:
 h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--clay);margin-left:5px;vertical-align:7px}
 .sub{margin:0 0 20px;font-size:12.5px;line-height:1.7;color:#5F5C53;max-width:820px}
 .stage{display:flex;justify-content:center;gap:22px;flex-wrap:wrap}
-.phone{width:360px;max-width:100%;height:700px;border:1px solid #c9c4b4;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 14px 40px #40382620;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;--ui:var(--serif)}
+.phone{width:360px;max-width:100%;height:580px;border:1px solid #c9c4b4;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 14px 40px #40382620;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;--ui:var(--serif)}
 .phone.dark{--bg:#171614;--surface:#26241F;--ink:#F2EFE6;--muted:#A9A599;--hairline:#33302A;--clay-deep:#E2906F;--field:#2A2823;border-color:#33302A;box-shadow:0 14px 40px #00000055}
 .phone.sans{--ui:var(--sans)}
-.topbar{height:52px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid var(--hairline);flex:none}
+.topbar{height:52px;display:flex;align-items:center;justify-content:center;position:absolute;top:0;left:0;right:0;z-index:4;background:transparent}
+.frost{position:absolute;top:0;left:0;right:0;height:80px;z-index:3;pointer-events:none}
+.frost i{position:absolute;left:0;right:0;top:0}
+.frost i:nth-child(1){height:80px;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);mask-image:linear-gradient(#000 0%,#000 60%,transparent 100%);-webkit-mask-image:linear-gradient(#000 0%,#000 60%,transparent 100%)}
+.frost i:nth-child(2){height:58px;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);mask-image:linear-gradient(#000 0%,#000 40%,transparent 100%);-webkit-mask-image:linear-gradient(#000 0%,#000 40%,transparent 100%)}
+.frost i:nth-child(3){height:40px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);mask-image:linear-gradient(#000 0%,#000 30%,transparent 100%);-webkit-mask-image:linear-gradient(#000 0%,#000 30%,transparent 100%)}
+.frost i:nth-child(4){height:28px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);mask-image:linear-gradient(#000 0%,#000 22%,transparent 100%);-webkit-mask-image:linear-gradient(#000 0%,#000 22%,transparent 100%)}
+.frost em{position:absolute;left:0;right:0;top:0;height:52px;background:linear-gradient(rgba(243,244,239,.5),rgba(243,244,239,.26) 70%,transparent)}
+.phone.dark .frost em{background:linear-gradient(rgba(23,22,20,.52),rgba(23,22,20,.28) 70%,transparent)}
 .topbar .back{position:absolute;left:16px;font-size:20px;color:var(--ink)}
 .topbar .t{font-size:17px;letter-spacing:1px}
-.scroll{flex:1;overflow:auto;padding:0 16px 28px;font-family:var(--ui)}
+.scroll{flex:1;overflow:auto;padding:52px 16px 28px;font-family:var(--ui)}
 .section{font-weight:700;font-size:12px;letter-spacing:1.4px;color:var(--muted);margin:16px 2px 8px}
 .group{display:flex;flex-direction:column;gap:4px}
-.card{background:var(--surface);padding:12px 16px;display:flex;align-items:center;gap:12px;min-height:56px}
+.card{background:var(--surface);padding:0 16px;display:flex;align-items:center;gap:12px;height:48px}
 .card.first{border-radius:18px 18px 6px 6px}
 .card.mid{border-radius:6px}
 .card.last{border-radius:6px 6px 18px 18px}
@@ -36,6 +44,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 .card .grow{flex:1;min-width:0}
 .card .name{font-size:14px}
 .card .val{font-size:11.5px;color:var(--muted);margin-top:2px}
+.card .grow .val{font-size:10.5px}
 .card .chev{font-size:18px;color:var(--muted)}
 .card .status{font-size:12.5px;color:var(--clay-deep)}
 .card.click{cursor:pointer;transition:background .12s}
@@ -68,17 +77,18 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 <body>
 <div class="wrap">
 <h1>设置页 · 分组卡片 + 字体浮层<span class="dot"></span></h1>
-<p class="sub">与首页同一套卡片规则：每项独立卡片，同组相邻项之间 4px 缝、相接边角 6px，组首尾 18px；浅色画布 <b>#F9F9F7</b> / 卡片纯白，深色画布 <b>#171614</b> / 卡片 <b>#26241F</b>。卡片无投影，靠画布与卡片的明度差分层。深色模式行左侧是最新落进代码的「日 / 月」单色图标（太阳 + 月牙 + 圆头斜杠），随主题染墨黑 / 米白。点「字体样式」行可看浮层菜单，两版都可点。</p>
+<p class="sub">与首页同一套卡片规则：每项独立卡片，同组相邻项之间 4px 缝、相接边角 6px，组首尾 18px；浅色画布 <b>#F3F4EF</b> / 卡片纯白，深色画布 <b>#171614</b> / 卡片 <b>#26241F</b>。卡片无投影，靠卡片的明度差分层。顶栏悬浮、无分隔线：设置项向上滚过顶栏时被渐进式高斯模糊（越靠顶越糊、往下渐隐），标题始终清晰。所有设置行统一 48px 高度。<b>把列表向上滚</b>，看设置项滑进顶栏时的渐进模糊。深色模式行左侧是最新落进代码的「日 / 月」单色图标（太阳 + 月牙 + 圆头斜杠），随主题染墨黑 / 米白。点「字体样式」行可看浮层菜单，两版都可点。</p>
 <div class="stage">
 
   <!-- 浅色 -->
   <div class="phone" data-phone>
+    <div class="frost" aria-hidden="true"><i></i><i></i><i></i><i></i><em></em></div>
     <div class="topbar"><span class="back">‹</span><span class="t">设置</span></div>
     <div class="scroll">
       <div class="section">数据</div>
       <div class="group">
-        <div class="card first click"><div class="grow"><div class="name">导出 JSON</div><div class="val">把全部 DDL 存成一份文件</div></div><span class="chev">›</span></div>
-        <div class="card last click"><div class="grow"><div class="name">导入 JSON</div><div class="val">可从备份追加，或整库覆盖恢复</div></div><span class="chev">›</span></div>
+        <div class="card first click"><div class="grow"><div class="name">导出数据</div></div><span class="chev">›</span></div>
+        <div class="card last click"><div class="grow"><div class="name">导入数据</div></div><span class="chev">›</span></div>
       </div>
 
       <div class="section">提醒</div>
@@ -106,7 +116,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 
       <div class="section">关于</div>
       <div class="group">
-        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.3</span></div>
+        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.5</span></div>
         <div class="card last"><div class="grow"><div class="name">字体许可</div></div><span class="val" style="margin:0">OFL &amp; Timeless</span></div>
       </div>
     </div>
@@ -125,12 +135,13 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 
   <!-- 深色 -->
   <div class="phone dark" data-phone>
+    <div class="frost" aria-hidden="true"><i></i><i></i><i></i><i></i><em></em></div>
     <div class="topbar"><span class="back">‹</span><span class="t">设置</span></div>
     <div class="scroll">
       <div class="section">数据</div>
       <div class="group">
-        <div class="card first click"><div class="grow"><div class="name">导出 JSON</div><div class="val">把全部 DDL 存成一份文件</div></div><span class="chev">›</span></div>
-        <div class="card last click"><div class="grow"><div class="name">导入 JSON</div><div class="val">可从备份追加，或整库覆盖恢复</div></div><span class="chev">›</span></div>
+        <div class="card first click"><div class="grow"><div class="name">导出数据</div></div><span class="chev">›</span></div>
+        <div class="card last click"><div class="grow"><div class="name">导入数据</div></div><span class="chev">›</span></div>
       </div>
 
       <div class="section">提醒</div>
@@ -158,7 +169,7 @@ h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:v
 
       <div class="section">关于</div>
       <div class="group">
-        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.3</span></div>
+        <div class="card first"><div class="grow"><div class="name">版本</div></div><span class="val" style="margin:0">1.23.5</span></div>
         <div class="card last"><div class="grow"><div class="name">字体许可</div></div><span class="val" style="margin:0">OFL &amp; Timeless</span></div>
       </div>
     </div>

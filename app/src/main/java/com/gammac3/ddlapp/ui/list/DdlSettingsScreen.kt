@@ -17,22 +17,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +52,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -208,18 +214,27 @@ fun DdlSettingsScreen(
             .getOrNull().orEmpty()
     }
 
-    Column(
+    val density = LocalDensity.current
+    val statusTopPx = WindowInsets.statusBars.getTop(density)
+    val headerHeight = with(density) { statusTopPx.toDp() } + SettingsBarHeight
+    Box(
         Modifier
             .fillMaxSize()
             .background(homeListCanvasColor())
             .navigationBarsPadding(),
     ) {
-        SettingsTopBar(onBack = onBack)
+        val scrollState = rememberScrollState()
+        val contentLayer = rememberGraphicsLayer()
         Column(
             Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .fillMaxSize()
+                .drawWithContent {
+                    // 录制滚动中的整页内容，顶栏磨砂层从这里取像素重绘
+                    contentLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(contentLayer)
+                }
+                .verticalScroll(scrollState)
+                .padding(top = headerHeight)
                 .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
         ) {
             // ═════ 数据 ═════
@@ -229,7 +244,6 @@ fun DdlSettingsScreen(
                     first = true,
                     last = false,
                     title = stringResource(R.string.menu_export_json),
-                    sub = stringResource(R.string.settings_export_sub),
                     onClick = {
                         exportLauncher.launch(
                             context.getString(R.string.export_file_prefix) + LocalDate.now() + ".json",
@@ -240,7 +254,6 @@ fun DdlSettingsScreen(
                     first = false,
                     last = true,
                     title = stringResource(R.string.menu_import_json),
-                    sub = stringResource(R.string.settings_import_sub),
                     onClick = {
                         importLauncher.launch(
                             arrayOf("application/json", "text/plain", "application/octet-stream"),
@@ -291,7 +304,7 @@ fun DdlSettingsScreen(
             SettingsGroup {
                 SettingsItem(first = true, last = false) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().heightIn(min = SettingsRowHeight).padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -311,7 +324,7 @@ fun DdlSettingsScreen(
                             Text(
                                 darkModeSubtitle(),
                                 fontFamily = UiFont,
-                                fontSize = 11.5.sp,
+                                fontSize = 10.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 2.dp),
                             )
@@ -339,8 +352,19 @@ fun DdlSettingsScreen(
                 )
             }
         }
+        FrostedHeader(
+            modifier = Modifier.align(Alignment.TopCenter),
+            contentLayer = contentLayer,
+            headerHeight = headerHeight,
+            invalidate = { scrollState.value },
+        ) {
+            SettingsTopBar(onBack = onBack)
+        }
     }
 }
+
+/** 顶栏条高（不含状态栏）：6+4 垂直留白 + 48 触控高度。 */
+private val SettingsBarHeight = 58.dp
 
 @Composable
 private fun SettingsTopBar(onBack: () -> Unit) {
@@ -367,10 +391,6 @@ private fun SettingsTopBar(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
     }
 }
 
@@ -430,7 +450,6 @@ private fun SettingsRow(
     first: Boolean,
     last: Boolean,
     title: String,
-    sub: String? = null,
     status: String? = null,
     statusGood: Boolean = true,
     onClick: () -> Unit,
@@ -439,27 +458,18 @@ private fun SettingsRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = SettingsRowHeight)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    fontFamily = UiFont,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (sub != null) {
-                    Text(
-                        sub,
-                        fontFamily = UiFont,
-                        fontSize = 11.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
+            Text(
+                title,
+                fontFamily = UiFont,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
             if (status != null) {
                 Text(
                     status,
@@ -481,7 +491,8 @@ private fun StaticRow(first: Boolean, last: Boolean, title: String, value: Strin
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = SettingsRowHeight)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -536,6 +547,9 @@ private fun fontModeLabel(): String {
         else R.string.settings_font_system
     )
 }
+
+/** 设置行统一高度：单行/双行/带分段控件的行都占同一高度，列表呈等距网格。 */
+private val SettingsRowHeight = 48.dp
 
 private val SegTrackShape = RoundedCornerShape(12.dp)
 private val SegThumbShape = RoundedCornerShape(9.dp)
@@ -646,7 +660,7 @@ private fun FontStyleRow(first: Boolean, last: Boolean) {
                     Text(
                         fontModeLabel(),
                         fontFamily = UiFont,
-                        fontSize = 11.5.sp,
+                        fontSize = 10.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
                     )

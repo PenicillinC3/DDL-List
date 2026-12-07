@@ -13,8 +13,8 @@
     <string name="btn_ok">确定</string>
     <string name="btn_cancel">取消</string>
     <string name="btn_undo">撤销</string>
-    <string name="menu_export_json">导出 JSON</string>
-    <string name="menu_import_json">导入 JSON</string>
+    <string name="menu_export_json">导出数据</string>
+    <string name="menu_import_json">导入数据</string>
     <string name="menu_statistics">完成统计</string>
     <string name="menu_settings">设置</string>
     <string name="settings_title">设置</string>
@@ -30,8 +30,6 @@
     <string name="settings_font_default">默认</string>
     <string name="settings_font_system">系统</string>
     <string name="settings_section_data">数据</string>
-    <string name="settings_export_sub">把全部 DDL 存成一份文件</string>
-    <string name="settings_import_sub">可从备份追加，或整库覆盖恢复</string>
     <string name="settings_section_reminder">提醒</string>
     <string name="settings_notifications">通知权限</string>
     <string name="settings_exact_alarm">精确提醒</string>
