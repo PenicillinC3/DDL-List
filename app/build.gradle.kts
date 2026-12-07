@@ -5,8 +5,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val appVersionCode = 47
-val appVersionName = "1.23.3"
+val appVersionCode = 50
+val appVersionName = "1.23.6"
 
 android {
     namespace = "com.gammac3.ddlapp"

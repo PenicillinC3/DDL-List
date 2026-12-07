@@ -36,12 +36,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -67,6 +71,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +79,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -83,7 +89,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -223,26 +232,12 @@ fun DdlListScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(postponeSnacks) },
-        topBar = {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Masthead(
-                    modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
-                    statistics = { StatisticsEntry(onClick = { showStatistics = true }) },
-                    actions = {
-                        CaptureEntryCapsule(onClick = { captureSettingsOpen = true })
-                        // 设置入口：墨色线描齿轮（替换原来的「⋯」菜单，导入导出移进设置页）
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_settings),
-                                contentDescription = stringResource(R.string.menu_settings),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(25.dp),
-                            )
-                        }
-                    },
-                )
-            }
-        },
+        // 画布色铺底：磨砂层取不到像素时也只会看到画布色，不会露出主题底色
+        containerColor = homeListCanvasColor(),
+        // 头部改为悬浮磨砂层（见下方 FrostedHeader），顶部不再占位；底部与横向仍避让系统栏
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+        ),
         floatingActionButton = {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
@@ -258,61 +253,12 @@ fun DdlListScreen(
             Modifier.fillMaxSize().padding(padding),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight()) {
-            // 精确闹钟引导（Android 12+ 未授权）
-            if (!exactOk) {
-                Notice(
-                    text = stringResource(R.string.banner_exact_alarm),
-                    onClick = {
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                Uri.parse("package:${context.packageName}"),
-                            )
-                        )
-                    },
-                )
-            }
-            // 通知权限被拒绝提示（Android 13+）
-            if (notifDenied) {
-                Notice(
-                    text = stringResource(R.string.banner_notifications),
-                    onClick = {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        )
-                    },
-                )
-            }
-            // 电池优化豁免引导（准点保障）：厂商省电策略会压后台闹钟，加白名单显著减小延迟
-            if (!batteryWhitelisted && !batteryCardDismissed) {
-                Notice(
-                    text = stringResource(R.string.banner_battery),
-                    onClick = {
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                Uri.parse("package:${context.packageName}"),
-                            )
-                        )
-                    },
-                    trailing = {
-                        TextButton(onClick = { batteryCardDismissed = true }) {
-                            Text(
-                                stringResource(R.string.banner_not_now),
-                                fontSize = 11.5.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                )
-            }
-            // 筛选：印刷式的文字页签 + 墨线下划线，不用胶囊
-            FilterTabs(
-                selected = state.filter,
-                onSelect = { viewModel.setFilter(it) },
-            )
+            Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight()) {
+            val density = LocalDensity.current
+            val contentLayer = rememberGraphicsLayer()
+            // 悬浮头部（标题 + 横幅 + 页签）实测高度：列表顶部内边距与磨砂条高度都用它
+            var headerPx by remember { mutableIntStateOf(0) }
+            val headerHeight = with(density) { headerPx.toDp() }
             // 列表整页水平平移：跟着页签顺序决定方向（往右切从右推入，往左切从左推入）。
             // 两页同时在场、都是不透明纸面，滑到中途首尾相接——不重影、不闪空。
             // 每个档位各留一个 LazyListState：切走再切回时滚动位置还在
@@ -321,6 +267,19 @@ fun DdlListScreen(
             // 不提出去的话每次切换印章都会重新盖一遍。
             val stampedByFilter = remember { mutableStateMapOf<DdlFilter, Int>() }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            // 页签切换期间逐帧唤醒头部磨砂层（水平滑动不改变列表滚动状态）
+            var frameTick by remember { mutableIntStateOf(0) }
+            LaunchedEffect(state.filter) {
+                val start = withFrameMillis { it }
+                while (withFrameMillis { it } - start < SlideMs + 150) frameTick++
+            }
+            Column(
+                Modifier.fillMaxSize().drawWithContent {
+                    // 录制滚动中的列表内容，头部磨砂层从这里取像素重绘
+                    contentLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(contentLayer)
+                },
+            ) {
             AnimatedContent(
                 targetState = state.filter,
                 modifier = Modifier.fillMaxSize().clipToBounds(),
@@ -352,9 +311,69 @@ fun DdlListScreen(
                 LazyColumn(
                     Modifier.fillMaxSize().background(homeListCanvasColor()),
                     state = listStates.getValue(pageFilter),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    // 横幅与页签下放成卡片同层：随列表滚动，滑进顶栏时被一起磨砂
+                    if (!exactOk) {
+                        item(key = "banner_exact") {
+                            Notice(
+                                text = stringResource(R.string.banner_exact_alarm),
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (notifDenied) {
+                        item(key = "banner_notifications") {
+                            Notice(
+                                text = stringResource(R.string.banner_notifications),
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (!batteryWhitelisted && !batteryCardDismissed) {
+                        item(key = "banner_battery") {
+                            Notice(
+                                text = stringResource(R.string.banner_battery),
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )
+                                    )
+                                },
+                                trailing = {
+                                    TextButton(onClick = { batteryCardDismissed = true }) {
+                                        Text(
+                                            stringResource(R.string.banner_not_now),
+                                            fontSize = 11.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    // 筛选：印刷式的文字页签 + 墨线下划线，不用胶囊
+                    item(key = "tabs") {
+                        FilterTabs(
+                            selected = state.filter,
+                            onSelect = { viewModel.setFilter(it) },
+                        )
+                    }
                     if (pageRows.isEmpty() && pageTombs.isEmpty()) {
                         item(key = "empty") {
                             Column(
@@ -471,6 +490,40 @@ fun DdlListScreen(
                             }
                         }
                     }
+                }
+            }
+            }
+            FrostedHeader(
+                contentLayer = contentLayer,
+                headerHeight = headerHeight,
+                modifier = Modifier.align(Alignment.TopCenter),
+                invalidate = {
+                    frameTick
+                    val list = listStates.getValue(state.filter)
+                    list.firstVisibleItemIndex
+                    list.firstVisibleItemScrollOffset
+                    state.rows
+                    state.tombstones
+                },
+            ) {
+                // 只有主标题固定在磨砂层里；横幅和页签与卡片同层，随列表滚动参与模糊
+                Column(Modifier.fillMaxWidth().onGloballyPositioned { headerPx = it.size.height }) {
+                    Masthead(
+                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+                        statistics = { StatisticsEntry(onClick = { showStatistics = true }) },
+                        actions = {
+                            CaptureEntryCapsule(onClick = { captureSettingsOpen = true })
+                            // 设置入口：墨色线描齿轮（替换原来的「⋯」菜单，导入导出移进设置页）
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_settings),
+                                    contentDescription = stringResource(R.string.menu_settings),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(25.dp),
+                                )
+                            }
+                        },
+                    )
                 }
             }
             }
