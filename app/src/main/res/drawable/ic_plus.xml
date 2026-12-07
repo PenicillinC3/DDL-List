@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 新建按钮的加号：圆角十字实心路径，运行时随 Icon tint 染色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M11.288,20.713 Q11,20.425 11,20 V13 H4 Q3.575,13 3.288,12.712 T3,12 T3.288,11.288 T4,11 H11 V4 Q11,3.575 11.288,3.288 T12,3 T12.713,3.288 T13,4 V11 H20 Q20.425,11 20.713,11.288 T21,12 T20.713,12.713 T20,13 H13 V20 Q13,20.425 12.713,20.713 T12,21 T11.288,20.713 Z" />
+</vector>

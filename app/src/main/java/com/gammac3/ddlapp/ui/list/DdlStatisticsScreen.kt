@@ -1,6 +1,11 @@
 package com.gammac3.ddlapp.ui.list
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -24,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -50,12 +57,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gammac3.ddlapp.R
+import com.gammac3.ddlapp.ui.SlideEase
+import com.gammac3.ddlapp.ui.SlideMs
 import com.gammac3.ddlapp.logic.DdlStatistics
 import com.gammac3.ddlapp.logic.DdlStatisticsSummary
 import com.gammac3.ddlapp.ui.theme.Clay
 import com.gammac3.ddlapp.ui.theme.FigureFont
-import com.gammac3.ddlapp.ui.theme.SerifFont
-import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.SansFont
 import com.gammac3.ddlapp.ui.theme.paperCardColor
 import com.gammac3.ddlapp.ui.theme.paperCardShadow
 import java.time.DayOfWeek
@@ -65,12 +73,11 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-/** 统计页的四档时间范围：本周 / 本月 / 本年 / 累计。 */
+/** 统计页的三档时间范围：本周 / 本月 / 本年。 */
 private enum class StatsPeriod(val labelRes: Int) {
     WEEK(R.string.statistics_tab_week),
     MONTH(R.string.statistics_tab_month),
     YEAR(R.string.statistics_tab_year),
-    ALL(R.string.statistics_tab_all),
 }
 
 @Composable
@@ -99,33 +106,50 @@ fun DdlStatisticsScreen(viewModel: DdlListViewModel, onBack: () -> Unit) {
         ) {
             PeriodTabs(selected = period) { periodIndex = it.ordinal }
 
-            val periodData = remember(period, stats, today) { stats.forPeriod(period, today) }
-            HeroCard(period = period, data = periodData)
-
-            when (period) {
-                StatsPeriod.WEEK -> TrailCard(
-                    title = stringResource(R.string.statistics_footprint),
-                    subtitle = stringResource(R.string.statistics_footprint_week_sub),
-                    values = periodData.days.map { it.second },
-                    labels = periodData.days.map { weekdayNarrow(it.first.dayOfWeek) },
-                )
-                StatsPeriod.MONTH -> TrailCard(
-                    title = stringResource(R.string.statistics_footprint),
-                    subtitle = stringResource(
-                        R.string.statistics_footprint_month_sub,
-                        today.year,
-                        today.monthValue,
-                    ),
-                    values = periodData.days.map { it.second },
-                    labels = monthDayLabels(today.lengthOfMonth()),
-                    sparseLabels = true,
-                )
-                StatsPeriod.YEAR -> CalendarCard(
-                    days = stats.days,
-                    year = today.year,
-                    today = today,
-                )
-                StatsPeriod.ALL -> Unit
+            // 与首页筛选同一套整页平移：方向随档位顺序，240ms 同一条缓动
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            AnimatedContent(
+                targetState = period,
+                modifier = Modifier.fillMaxWidth().clipToBounds(),
+                transitionSpec = {
+                    val forward = if (rtl) targetState.ordinal < initialState.ordinal
+                    else targetState.ordinal > initialState.ordinal
+                    val dir = if (forward) 1 else -1
+                    (
+                        slideInHorizontally(tween(SlideMs, easing = SlideEase)) { full -> dir * full } togetherWith
+                            slideOutHorizontally(tween(SlideMs, easing = SlideEase)) { full -> -dir * full }
+                        )
+                },
+                label = "periodSlide",
+            ) { pagePeriod ->
+                val periodData = remember(pagePeriod, stats, today) { stats.forPeriod(pagePeriod, today) }
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    HeroCard(period = pagePeriod, data = periodData)
+                    when (pagePeriod) {
+                        StatsPeriod.WEEK -> TrailCard(
+                            title = stringResource(R.string.statistics_footprint),
+                            subtitle = stringResource(R.string.statistics_footprint_week_sub),
+                            values = periodData.days.map { it.second },
+                            labels = periodData.days.map { weekdayNarrow(it.first.dayOfWeek) },
+                        )
+                        StatsPeriod.MONTH -> TrailCard(
+                            title = stringResource(R.string.statistics_footprint),
+                            subtitle = stringResource(
+                                R.string.statistics_footprint_month_sub,
+                                today.year,
+                                today.monthValue,
+                            ),
+                            values = periodData.days.map { it.second },
+                            labels = monthDayLabels(today.lengthOfMonth()),
+                            sparseLabels = true,
+                        )
+                        StatsPeriod.YEAR -> CalendarCard(
+                            days = stats.days,
+                            year = today.year,
+                            today = today,
+                        )
+                    }
+                }
             }
         }
     }
@@ -160,23 +184,17 @@ private fun DdlStatisticsSummary.forPeriod(period: StatsPeriod, today: LocalDate
             val date = LocalDate.ofYearDay(today.year, day)
             date to (allDays[date] ?: 0)
         }
-        StatsPeriod.ALL -> allDays.entries.sortedBy { it.key }.map { it.key to it.value }
     }
     val total = when (period) {
         StatsPeriod.WEEK -> weekCount
         StatsPeriod.MONTH -> monthCount
         StatsPeriod.YEAR -> yearCount
-        StatsPeriod.ALL -> allCount
     }
     val elapsedDays = when (period) {
         // 周日为一周第一天：周日算第 1 天，周六算第 7 天。
         StatsPeriod.WEEK -> today.dayOfWeek.value % 7 + 1
         StatsPeriod.MONTH -> today.dayOfMonth
         StatsPeriod.YEAR -> today.dayOfYear
-        StatsPeriod.ALL -> {
-            val first = allDays.keys.minOrNull()
-            if (first == null) 1 else (today.toEpochDay() - first.toEpochDay() + 1).toInt().coerceAtLeast(1)
-        }
     }
     return PeriodData(
         total = total,
@@ -222,16 +240,12 @@ private fun StatisticsTopBar(onBack: () -> Unit) {
             Text(
                 stringResource(R.string.statistics_title),
                 modifier = Modifier.align(Alignment.Center),
-                fontFamily = SerifFont,
+                fontFamily = SansFont,
                 fontSize = 20.sp,
                 letterSpacing = 0.8.sp,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
     }
 }
 
@@ -251,13 +265,7 @@ private fun PeriodTabs(selected: StatsPeriod, onSelect: (StatsPeriod) -> Unit) {
                     .weight(1f)
                     .clip(CircleShape)
                     .then(
-                        if (on) Modifier
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant,
-                                CircleShape,
-                            )
+                        if (on) Modifier.background(MaterialTheme.colorScheme.surface)
                         else Modifier
                     )
                     .clickable { onSelect(period) }
@@ -266,7 +274,7 @@ private fun PeriodTabs(selected: StatsPeriod, onSelect: (StatsPeriod) -> Unit) {
             ) {
                 Text(
                     stringResource(period.labelRes),
-                    fontFamily = UiFont,
+                    fontFamily = SansFont,
                     fontSize = 13.sp,
                     letterSpacing = 0.4.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
@@ -288,7 +296,6 @@ private fun HeroCard(period: StatsPeriod, data: PeriodData) {
         StatsPeriod.WEEK -> R.string.statistics_week
         StatsPeriod.MONTH -> R.string.statistics_month
         StatsPeriod.YEAR -> R.string.statistics_year
-        StatsPeriod.ALL -> R.string.statistics_all
     }
     PaperCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -309,7 +316,7 @@ private fun HeroCard(period: StatsPeriod, data: PeriodData) {
             Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(label),
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 13.sp,
                 letterSpacing = 0.4.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -327,17 +334,13 @@ private fun HeroCard(period: StatsPeriod, data: PeriodData) {
             Spacer(Modifier.width(6.dp))
             Text(
                 stringResource(R.string.statistics_unit_item),
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 7.dp),
             )
         }
         Spacer(Modifier.height(16.dp))
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth()) {
             HeroMetric(
@@ -385,7 +388,7 @@ private fun HeroMetric(value: String, label: String, modifier: Modifier = Modifi
         Spacer(Modifier.height(3.dp))
         Text(
             label,
-            fontFamily = UiFont,
+            fontFamily = SansFont,
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -442,10 +445,6 @@ private fun TrailCard(
             }
         }
         Spacer(Modifier.height(6.dp))
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
         Spacer(Modifier.height(6.dp))
         Row(
             Modifier.fillMaxWidth(),
@@ -461,7 +460,7 @@ private fun TrailCard(
                             label,
                             // 单格只有约 10dp，两位数会被裁成一位；让文字按自身宽度居中溢出。
                             modifier = Modifier.wrapContentWidth(unbounded = true),
-                            fontFamily = UiFont,
+                            fontFamily = SansFont,
                             fontSize = if (sparseLabels) 8.sp else 10.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -509,7 +508,7 @@ private fun CalendarCard(days: Map<LocalDate, Int>, year: Int, today: LocalDate)
                     stringResource(R.string.statistics_selected_day, formatDate(selected), selectedCount)
                 },
                 modifier = Modifier.weight(1f),
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -517,7 +516,7 @@ private fun CalendarCard(days: Map<LocalDate, Int>, year: Int, today: LocalDate)
             )
             Text(
                 stringResource(R.string.statistics_legend_less),
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -534,7 +533,7 @@ private fun CalendarCard(days: Map<LocalDate, Int>, year: Int, today: LocalDate)
             Spacer(Modifier.width(5.dp))
             Text(
                 stringResource(R.string.statistics_legend_more),
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -543,7 +542,7 @@ private fun CalendarCard(days: Map<LocalDate, Int>, year: Int, today: LocalDate)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Text(
                 stringResource(R.string.statistics_legend_scale),
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 10.sp,
                 letterSpacing = 0.3.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
@@ -583,7 +582,7 @@ private fun Heatmap(
                 Text(
                     text = monthStart.format(monthFormatter),
                     modifier = Modifier.width((cell + gap) * span.toFloat()),
-                    fontFamily = UiFont,
+                    fontFamily = SansFont,
                     fontSize = 8.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -667,7 +666,7 @@ private fun CardHeader(title: String, subtitle: String) {
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                fontFamily = SerifFont,
+                fontFamily = SansFont,
                 fontSize = 18.sp,
                 letterSpacing = 0.4.sp,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -675,7 +674,7 @@ private fun CardHeader(title: String, subtitle: String) {
             Spacer(Modifier.height(3.dp))
             Text(
                 subtitle,
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

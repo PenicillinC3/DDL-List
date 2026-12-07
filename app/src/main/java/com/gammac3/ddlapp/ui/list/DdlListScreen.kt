@@ -69,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -126,6 +127,7 @@ import com.gammac3.ddlapp.ui.SlideMs
 import com.gammac3.ddlapp.ui.theme.Clay
 import com.gammac3.ddlapp.ui.theme.FigureFont
 import com.gammac3.ddlapp.ui.theme.HomeCanvas
+import com.gammac3.ddlapp.ui.theme.SansFont
 import com.gammac3.ddlapp.ui.theme.UiFont
 import com.gammac3.ddlapp.ui.theme.homeListCanvasColor
 import com.gammac3.ddlapp.ui.theme.SerifFont
@@ -259,6 +261,9 @@ fun DdlListScreen(
             // 悬浮头部（标题 + 横幅 + 页签）实测高度：列表顶部内边距与磨砂条高度都用它
             var headerPx by remember { mutableIntStateOf(0) }
             val headerHeight = with(density) { headerPx.toDp() }
+            // 悬浮头部块（横幅 + 页签）实测高度：列表顶部内边距要用
+            var headerBlockPx by remember { mutableIntStateOf(0) }
+            val headerBlockHeight = with(density) { headerBlockPx.toDp() }
             // 列表整页水平平移：跟着页签顺序决定方向（往右切从右推入，往左切从左推入）。
             // 两页同时在场、都是不透明纸面，滑到中途首尾相接——不重影、不闪空。
             // 每个档位各留一个 LazyListState：切走再切回时滚动位置还在
@@ -273,13 +278,14 @@ fun DdlListScreen(
                 val start = withFrameMillis { it }
                 while (withFrameMillis { it } - start < SlideMs + 150) frameTick++
             }
-            Column(
+            Box(
                 Modifier.fillMaxSize().drawWithContent {
-                    // 录制滚动中的列表内容，头部磨砂层从这里取像素重绘
+                    // 录制列表内容与悬浮头部块，磨砂层从这里取像素重绘
                     contentLayer.record { this@drawWithContent.drawContent() }
                     drawLayer(contentLayer)
                 },
             ) {
+            Column(Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = state.filter,
                 modifier = Modifier.fillMaxSize().clipToBounds(),
@@ -311,69 +317,9 @@ fun DdlListScreen(
                 LazyColumn(
                     Modifier.fillMaxSize().background(homeListCanvasColor()),
                     state = listStates.getValue(pageFilter),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight + headerBlockHeight + 6.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    // 横幅与页签下放成卡片同层：随列表滚动，滑进顶栏时被一起磨砂
-                    if (!exactOk) {
-                        item(key = "banner_exact") {
-                            Notice(
-                                text = stringResource(R.string.banner_exact_alarm),
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(
-                                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                            Uri.parse("package:${context.packageName}"),
-                                        )
-                                    )
-                                },
-                            )
-                        }
-                    }
-                    if (notifDenied) {
-                        item(key = "banner_notifications") {
-                            Notice(
-                                text = stringResource(R.string.banner_notifications),
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                    )
-                                },
-                            )
-                        }
-                    }
-                    if (!batteryWhitelisted && !batteryCardDismissed) {
-                        item(key = "banner_battery") {
-                            Notice(
-                                text = stringResource(R.string.banner_battery),
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(
-                                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                            Uri.parse("package:${context.packageName}"),
-                                        )
-                                    )
-                                },
-                                trailing = {
-                                    TextButton(onClick = { batteryCardDismissed = true }) {
-                                        Text(
-                                            stringResource(R.string.banner_not_now),
-                                            fontSize = 11.5.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    // 筛选：印刷式的文字页签 + 墨线下划线，不用胶囊
-                    item(key = "tabs") {
-                        FilterTabs(
-                            selected = state.filter,
-                            onSelect = { viewModel.setFilter(it) },
-                        )
-                    }
                     if (pageRows.isEmpty() && pageTombs.isEmpty()) {
                         item(key = "empty") {
                             Column(
@@ -414,7 +360,7 @@ fun DdlListScreen(
                                         .clickable(enabled = group == DdlGroup.DONE) {
                                             doneExpanded = !doneExpanded
                                         }
-                                        .padding(top = 10.dp, bottom = 2.dp),
+                                        .padding(top = 4.dp, bottom = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (group == DdlGroup.OVERDUE) {
@@ -426,7 +372,7 @@ fun DdlListScreen(
                                     } else {
                                         Text(
                                             text = groupName(group),
-                                            fontFamily = UiFont,
+                                            fontFamily = SansFont,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             letterSpacing = 1.5.sp,
@@ -434,7 +380,7 @@ fun DdlListScreen(
                                         )
                                         Text(
                                             text = "${rows.size}",
-                                            fontFamily = FigureFont,
+                                            fontFamily = SansFont,
                                             fontSize = 13.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(start = 6.dp),
@@ -491,6 +437,87 @@ fun DdlListScreen(
                         }
                     }
                 }
+            }
+            }
+            // 横幅 + 页签：与卡片同层参与磨砂，但切档整页平移时保持不动（纵向随滚动位移）
+            val activeList = listStates.getValue(state.filter)
+            val headerScrolledPx by remember(activeList) {
+                derivedStateOf {
+                    val info = activeList.layoutInfo
+                    val first = info.visibleItemsInfo.firstOrNull() ?: return@derivedStateOf 0
+                    if (first.index == 0) {
+                        (info.beforeContentPadding - first.offset).coerceAtLeast(0)
+                    } else {
+                        Int.MAX_VALUE
+                    }
+                }
+            }
+            Column(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = headerHeight)
+                    .graphicsLayer {
+                        translationY = -headerScrolledPx.coerceAtMost(headerBlockPx).toFloat()
+                    }
+                    .onGloballyPositioned { headerBlockPx = it.size.height }
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                // 精确闹钟引导（Android 12+ 未授权）
+                if (!exactOk) {
+                    Notice(
+                        text = stringResource(R.string.banner_exact_alarm),
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                        },
+                    )
+                }
+                // 通知权限被拒绝提示（Android 13+）
+                if (notifDenied) {
+                    Notice(
+                        text = stringResource(R.string.banner_notifications),
+                        onClick = {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            )
+                        },
+                    )
+                }
+                // 电池优化豁免引导（准点保障）：厂商省电策略会压后台闹钟，加白名单显著减小延迟
+                if (!batteryWhitelisted && !batteryCardDismissed) {
+                    Notice(
+                        text = stringResource(R.string.banner_battery),
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                        },
+                        trailing = {
+                            TextButton(onClick = { batteryCardDismissed = true }) {
+                                Text(
+                                    stringResource(R.string.banner_not_now),
+                                    fontSize = 11.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                    )
+                }
+                // 筛选：印刷式的文字页签 + 墨线下划线，不用胶囊
+                FilterTabs(
+                    selected = state.filter,
+                    onSelect = { viewModel.setFilter(it) },
+                )
             }
             }
             FrostedHeader(
@@ -556,6 +583,7 @@ private fun Masthead(
             Text(
                 stringResource(R.string.app_name),
                 fontFamily = SerifFont,
+                fontWeight = FontWeight.Medium,
                 fontSize = 25.sp,
                 lineHeight = 32.sp,
                 letterSpacing = 0.8.sp,
@@ -657,7 +685,7 @@ private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
                         DdlFilter.ACTIVE -> stringResource(R.string.chip_active)
                         DdlFilter.DONE -> stringResource(R.string.chip_done)
                     },
-                    fontFamily = UiFont,
+                    fontFamily = SansFont,
                     fontSize = 13.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                     letterSpacing = 0.4.sp,
@@ -723,19 +751,19 @@ private fun NewDdlButton(onClick: () -> Unit) {
             .clip(RoundedCornerShape(13.dp))
             .background(MaterialTheme.colorScheme.inverseSurface)
             .clickable(onClick = onClick)
-            .padding(start = 18.dp, end = 20.dp, top = 13.dp, bottom = 13.dp),
+            .padding(horizontal = 17.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "＋",
-            fontFamily = UiFont,
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.inverseOnSurface,
+        Icon(
+            painter = painterResource(R.drawable.ic_plus),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = Modifier.size(15.dp),
         )
-        Spacer(Modifier.width(7.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             stringResource(R.string.fab_new),
-            fontFamily = UiFont,
+            fontFamily = SansFont,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.5.sp,
@@ -1106,6 +1134,7 @@ private fun OverdueSeal(count: Int, stampedSize: Int, onStamped: (Int) -> Unit) 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = sealText,
+            fontFamily = SansFont,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.8.sp,
@@ -1126,7 +1155,7 @@ private fun OverdueSeal(count: Int, stampedSize: Int, onStamped: (Int) -> Unit) 
         )
         Text(
             text = "$count",
-            fontFamily = FigureFont,
+            fontFamily = SansFont,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp),

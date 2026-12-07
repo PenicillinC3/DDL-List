@@ -2,8 +2,11 @@ package com.gammac3.ddlapp.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -21,16 +24,16 @@ val LocalFontMode = staticCompositionLocalOf { FontMode.SERIF }
 
 private val SerifUiFamily = FontFamily(
     scriptFont(FontWeight.W400),
-    scriptFont(FontWeight.W500),
+    scriptFont(FontWeight.W500, faceWeight = 500),
     scriptFont(FontWeight.W600),
     scriptFont(FontWeight.W700),
 )
 
 private val SerifTitleFamily = FontFamily(
-    scriptFont(FontWeight.W400, semibold = false),
-    scriptFont(FontWeight.W500, semibold = false),
-    scriptFont(FontWeight.W600, semibold = false),
-    scriptFont(FontWeight.W700, semibold = false),
+    scriptFont(FontWeight.W400, faceWeight = 400),
+    scriptFont(FontWeight.W500, faceWeight = 500),
+    scriptFont(FontWeight.W600, faceWeight = 400),
+    scriptFont(FontWeight.W700, faceWeight = 400),
 )
 
 /** 界面正文与控件：宋体（默认）或系统黑体。 */
@@ -45,9 +48,33 @@ val SerifFont: FontFamily
 val TitleFont: FontFamily
     @Composable get() = SerifFont
 
+/**
+ * 随包黑体：思源黑体（OFL，400/700 子集，assets/fonts/sans_*.otf）。
+ * 固定字面、不跟随「字体样式」偏好；用于设置页与统计页等「版式页」。
+ */
+val SansFont: FontFamily
+    @Composable get() {
+        val assets = LocalContext.current.applicationContext.assets
+        return remember(assets) {
+            FontFamily(
+                Font("fonts/sans_400.otf", assets, FontWeight.W400),
+                Font("fonts/sans_700.otf", assets, FontWeight.W700),
+            )
+        }
+    }
+
 /** 倒计时：数字按 tnum 等宽（调用处已开 fontFeatureSettings）。 */
 val DataFont: FontFamily
     @Composable get() = UiFont
+
+/** 卡片数字行：中文思源黑体 + 数字/符号等宽 Cascadia Mono（组合字面，见 ScriptTypeface.getMono）。 */
+private val MonoFamily = FontFamily(
+    monoFont(FontWeight.W400, faceWeight = 400),
+    monoFont(FontWeight.W700, faceWeight = 700),
+)
+
+val MonoFont: FontFamily
+    get() = MonoFamily
 
 /** 日期/期限：衬线数字 + 思源宋体。 */
 val FigureFont: FontFamily

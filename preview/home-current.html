@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DDL 清单 · 主页页头对照（1.23.6）</title>
 <style>
+.mono{font-family:'Cascadia Mono',monospace;padding-right:.04em;letter-spacing:0}
+@font-face{font-family:'Cascadia Mono';src:url('fonts/CascadiaMonoVF.ttf');font-weight:200 700;font-style:normal}
 :root{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#141413;background:#E7E3D7}
 *{box-sizing:border-box}body{margin:0;padding:26px 20px 48px}main{max-width:900px;margin:auto}
 h1{font:400 24px Georgia,"Songti SC",serif;margin:0 0 6px}h1 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#D97757;margin-left:5px;vertical-align:7px}
@@ -14,23 +16,23 @@ h1{font:400 24px Georgia,"Songti SC",serif;margin:0 0 6px}h1 .dot{display:inline
 .phone{width:min(100%,360px);height:700px;margin:auto;border:1px solid #c9c4b4;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 14px 40px #40382620;display:flex;flex-direction:column;background:#F3F4EF;color:#141413}
 .status{height:30px;display:flex;justify-content:space-between;padding:0 20px;align-items:center;color:#5F5C53;font-size:11px}
 .masthead{display:flex;align-items:center;padding:8px 16px 6px 20px;gap:14px}
-.title{font:400 25px/32px Georgia,"Songti SC",serif;letter-spacing:.8px}
+.title{font:500 25px/32px "Source Han Serif SC VF","Source Han Serif SC","Noto Serif CJK SC",Georgia,"Songti SC",serif;letter-spacing:.8px}
 .title .dot{width:5px;height:5px;border-radius:50%;background:#D97757;display:inline-block;margin-left:5px;vertical-align:7px}
 .stat{color:#D97757;font-size:20px}.gear{margin-left:auto;font-size:22px}
-.tabs{display:flex;gap:24px;padding:2px 20px;color:#5F5C53;font-size:13px}
+.tabs{display:flex;gap:24px;padding:2px 20px;color:#5F5C53;font-size:13px;font-family:"Source Han Sans SC","Source Han Sans CN","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
 .tabs span{padding:10px 0}.tabs .active{color:#141413;border-bottom:2px solid #141413}
-.group{margin:12px 0 3px;color:#5F5C53;font-weight:700;font-size:13px;letter-spacing:1.3px}
+.group{margin:8px 0;color:#5F5C53;font-weight:700;font-size:13px;letter-spacing:1.3px;font-family:"Source Han Sans SC","Source Han Sans CN","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
 .cards{display:flex;flex-direction:column;gap:6px}
 .card{background:#FFFFFF;padding:12px 14px 10px 16px}
 .card.first{border-radius:18px 18px 6px 6px}
 .card.mid{border-radius:6px}
 .card.last{border-radius:6px 6px 18px 18px}
 .card.first.last{border-radius:18px}
-.card h2{font:400 16px/23px Georgia,"Songti SC",serif;margin:0;color:#141413}
-.count{font-weight:700;font-size:23px;line-height:28px;margin-top:5px;font-variant-numeric:tabular-nums}
-.overdue .count{color:#9C3D24}.due{color:#5F5C53;font-size:11.5px;margin-top:3px}
-.pill{display:inline-block;background:#F5E3C7;color:#141413;border-radius:999px;padding:4px 8px;font-size:10px;margin-top:9px}
-.fab{position:absolute;right:18px;bottom:18px;background:#141413;color:#F0EEE6;border-radius:13px;padding:13px 20px;font-size:14px;font-weight:600;z-index:5}
+.card h2{font:500 16px/23px "Source Han Serif SC VF","Source Han Serif SC","Noto Serif CJK SC",Georgia,"Songti SC",serif;margin:0;color:#141413}
+.count{font-weight:700;font-size:23px;line-height:28px;margin-top:6px;font-family:"Source Han Sans CN VF","Source Han Sans SC","Cascadia Mono",monospace;letter-spacing:0}
+.overdue .count{color:#9C3D24}.due{color:#5F5C53;font-size:11.5px;margin-top:6px;font-family:"Source Han Sans CN VF","Source Han Sans SC","Cascadia Mono",monospace;letter-spacing:0}
+.pill{display:inline-flex;align-items:baseline;background:#EDE9DD;color:#141413;border-radius:6px;padding:4px 10px 4px 6px;font-size:10px;margin-top:6px;font-family:"Source Han Sans CN VF","Source Han Sans SC","Cascadia Mono",monospace;letter-spacing:0}
+.fab{position:absolute;right:18px;bottom:18px;background:#141413;color:#F0EEE6;border-radius:13px;padding:13px 17px;font-size:14px;font-weight:600;z-index:5;display:flex;align-items:center;gap:6px;font-family:"Source Han Sans CN VF","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:.5px}
 .note{margin:12px auto 0;max-width:360px;text-align:left;color:#5F5C53;font-size:12px;line-height:1.7}
 .note b{color:#141413}
 /* 之前：页头在流内，跟主题背景色 */
@@ -48,6 +50,8 @@ h1{font:400 24px Georgia,"Songti SC",serif;margin:0 0 6px}h1 .dot{display:inline
 .frost i:nth-child(4){height:36px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);mask-image:linear-gradient(#000 0%,#000 20%,transparent 100%);-webkit-mask-image:linear-gradient(#000 0%,#000 20%,transparent 100%)}
 .frost em{position:absolute;left:0;right:0;top:0;height:78px;background:linear-gradient(rgba(243,244,239,.55),rgba(243,244,239,.3) 70%,transparent)}
 @media(max-width:420px){body{padding:20px 12px}.grid{grid-template-columns:1fr}.phone{height:650px}}
+.pill .chev{opacity:.65;margin-left:2px}.pillmenu{position:fixed;z-index:50;background:#FFFFFF;border-radius:12px;box-shadow:0 8px 24px #00000030;padding:6px 0;min-width:140px}
+.pillmenu .mi{padding:10px 16px;font-size:13px;color:#141413;font-family:"Source Han Sans CN VF","Source Han Sans SC","Cascadia Mono",monospace;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -62,11 +66,11 @@ h1{font:400 24px Georgia,"Songti SC",serif;margin:0 0 6px}h1 .dot{display:inline
     <div class="tabs"><span class="active">全部</span><span>未完成</span><span>已完成</span></div>
     <div class="list">
       <div class="group">已过期　1</div>
-      <div class="cards"><article class="card first last overdue"><h2>高数第七章习题</h2><div class="count">已过期 3天 02:14</div><div class="due">2026 / 11 / 29 23:59</div><span class="pill">今天 20:00</span></article></div>
+      <div class="cards"><article class="card first last overdue"><h2>高数第七章习题</h2><div class="count">已过期 3天 02:14</div><div class="due">2026 / 11 / 29 23:59</div></article></div>
       <div class="group">今天　1</div>
-      <div class="cards"><article class="card first last"><h2>数据库课程作业</h2><div class="count">11 小时 38 分</div><div class="due">今天 23:59</div><span class="pill">提前 1 小时</span></article></div>
+      <div class="cards"><article class="card first last"><h2>数据库课程作业</h2><div class="count">11 小时 38 分</div><div class="due">今天 23:59</div><span class="pill">今天 <span class="mono">22:59</span><b class="chev">›</b></span></article></div>
       <div class="group">明天　1</div>
-      <div class="cards"><article class="card first last"><h2>读完《人类简史》第三部分</h2><div class="count">1 天 06 小时</div><div class="due">明天 21:00</div><span class="pill">提前 1 天</span></article></div>
+      <div class="cards"><article class="card first last"><h2>读完《人类简史》第三部分</h2><div class="count">1 天 06 小时</div><div class="due">明天 21:00</div><span class="pill">明天 <span class="mono">21:00</span><b class="chev">›</b></span></article></div>
       <div class="group">未来 7 天　3</div>
       <div class="cards">
         <article class="card first"><h2>提交实验报告</h2><div class="count">4 天 03 小时</div><div class="due">周五 18:00</div></article>
@@ -74,7 +78,7 @@ h1{font:400 24px Georgia,"Songti SC",serif;margin:0 0 6px}h1 .dot{display:inline
         <article class="card last"><h2>英语听力练习</h2><div class="count">6 天 12 小时</div><div class="due">周日 22:00</div></article>
       </div>
     </div>
-    <div class="fab">＋ 新建</div></div>
+    <div class="fab"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M11.288 20.713Q11 20.425 11 20v-7H4q-.425 0-.712-.288T3 12t.288-.712T4 11h7V4q0-.425.288-.712T12 3t.713.288T13 4v7h7q.425 0 .713.288T21 12t-.288.713T20 13h-7v7q0 .425-.288.713T12 21t-.712-.288"/></svg><span>新建</span></div></div>
     <div class="note">页头 <b>#F0EEE6</b> 与列表 <b>#F3F4EF</b> 之间有一条隐约的横向色差带；列表滚动不会经过页头。</div>
   </section>
 
@@ -87,11 +91,11 @@ h1{font:400 24px Georgia,"Songti SC",serif;margin:0 0 6px}h1 .dot{display:inline
     <div class="flist">
       <div class="tabs"><span class="active">全部</span><span>未完成</span><span>已完成</span></div>
       <div class="group">已过期　1</div>
-      <div class="cards"><article class="card first last overdue"><h2>高数第七章习题</h2><div class="count">已过期 3天 02:14</div><div class="due">2026 / 11 / 29 23:59</div><span class="pill">今天 20:00</span></article></div>
+      <div class="cards"><article class="card first last overdue"><h2>高数第七章习题</h2><div class="count">已过期 3天 02:14</div><div class="due">2026 / 11 / 29 23:59</div></article></div>
       <div class="group">今天　1</div>
-      <div class="cards"><article class="card first last"><h2>数据库课程作业</h2><div class="count">11 小时 38 分</div><div class="due">今天 23:59</div><span class="pill">提前 1 小时</span></article></div>
+      <div class="cards"><article class="card first last"><h2>数据库课程作业</h2><div class="count">11 小时 38 分</div><div class="due">今天 23:59</div><span class="pill">今天 <span class="mono">22:59</span><b class="chev">›</b></span></article></div>
       <div class="group">明天　1</div>
-      <div class="cards"><article class="card first last"><h2>读完《人类简史》第三部分</h2><div class="count">1 天 06 小时</div><div class="due">明天 21:00</div><span class="pill">提前 1 天</span></article></div>
+      <div class="cards"><article class="card first last"><h2>读完《人类简史》第三部分</h2><div class="count">1 天 06 小时</div><div class="due">明天 21:00</div><span class="pill">明天 <span class="mono">21:00</span><b class="chev">›</b></span></article></div>
       <div class="group">未来 7 天　3</div>
       <div class="cards">
         <article class="card first"><h2>提交实验报告</h2><div class="count">4 天 03 小时</div><div class="due">周五 18:00</div></article>
@@ -99,11 +103,37 @@ h1{font:400 24px Georgia,"Songti SC",serif;margin:0 0 6px}h1 .dot{display:inline
         <article class="card last"><h2>英语听力练习</h2><div class="count">6 天 12 小时</div><div class="due">周日 22:00</div></article>
       </div>
     </div>
-    <div class="fab">＋ 新建</div></div>
+    <div class="fab"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M11.288 20.713Q11 20.425 11 20v-7H4q-.425 0-.712-.288T3 12t.288-.712T4 11h7V4q0-.425.288-.712T12 3t.713.288T13 4v7h7q.425 0 .713.288T21 12t-.288.713T20 13h-7v7q0 .425-.288.713T12 21t-.712-.288"/></svg><span>新建</span></div></div>
     <div class="note">标题不参与模糊；向上滚动时页签和卡片依次滑进顶栏下方并被渐进模糊（越靠顶越糊、往下渐隐）。画布 <b>#F3F4EF</b>。</div>
   </section>
 
 </div>
 </main>
+<script>
+document.querySelectorAll('.count,.due,.pill').forEach(el=>{
+  el.innerHTML = el.innerHTML.replace(/([0-9]+(?:[:\/.][0-9]+)*)/g, '<span class="mono">$1</span>');
+});
+</script>
+<script>
+document.querySelectorAll('.pill').forEach(pill=>{
+  pill.style.cursor='pointer';
+  pill.addEventListener('click', e=>{
+    e.stopPropagation();
+    document.querySelectorAll('.pillmenu').forEach(m=>m.remove());
+    const card=pill.closest('article.card');
+    const due=card.querySelector('.due').textContent.trim();
+    const t=pill.textContent.replace('›','').trim();
+    const items=[...new Set([t,due])];
+    const menu=document.createElement('div');
+    menu.className='pillmenu';
+    menu.innerHTML=items.map(x=>`<div class="mi">${x}</div>`).join('');
+    document.body.appendChild(menu);
+    const r=pill.getBoundingClientRect();
+    menu.style.top=(r.bottom+6)+'px';
+    menu.style.left=Math.min(r.left, innerWidth-190)+'px';
+  });
+});
+document.addEventListener('click',()=>document.querySelectorAll('.pillmenu').forEach(m=>m.remove()));
+</script>
 </body>
 </html>
