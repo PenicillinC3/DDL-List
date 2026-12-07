@@ -43,11 +43,9 @@
     <string name="statistics_tab_week">Week</string>
     <string name="statistics_tab_month">Month</string>
     <string name="statistics_tab_year">Year</string>
-    <string name="statistics_tab_all">All time</string>
     <string name="statistics_week">Completed this week</string>
     <string name="statistics_month">Completed this month</string>
     <string name="statistics_year">Completed this year</string>
-    <string name="statistics_all">Completed all time</string>
     <string name="statistics_unit_item">items</string>
     <string name="statistics_active_days">Active days</string>
     <string name="statistics_best_day">Best day</string>
@@ -104,9 +102,10 @@
     <!-- ===== Card ===== -->
     <string name="card_done_tag">Completed</string>
     <string name="card_due">Due %1$s</string>
+    <string name="fmt_moment">%1$s %2$s</string>
+    <string name="fmt_moment_day">MMM d</string>
+    <string name="moment_day_after">Day after</string>
     <string name="pill_muted">No reminder</string>
-    <string name="pill_at_deadline">At deadline</string>
-    <string name="pill_early">%1$s before</string>
     <string name="chip_postpone">Delay</string>
     <string name="postpone_tonight">Tonight 23:59</string>
     <string name="postpone_tomorrow">Tomorrow 23:59</string>

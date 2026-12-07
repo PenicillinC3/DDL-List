@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DDL 清单 · 完成统计 · 四屏对照</title>
+<title>DDL 清单 · 完成统计 · 三屏对照</title>
 <style>
   :root{
     --bg:#F0EEE6; --surface:#FAF9F5; --ink:#141413; --ink-soft:#3D3D3A; --muted:#5F5C53;
@@ -39,6 +39,7 @@
 
   .device{
     width:393px;background:var(--bg);color:var(--ink);
+    font-family:"Source Han Sans SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
     border-radius:34px;border:1px solid rgba(0,0,0,.12);overflow:hidden;
     box-shadow:0 20px 56px rgba(64,56,38,.14),0 2px 6px rgba(64,56,38,.05);
   }
@@ -48,7 +49,6 @@
   .topbar{position:relative;height:52px;display:flex;align-items:center;justify-content:center}
   .back{position:absolute;left:14px;top:50%;transform:translateY(-52%);font-size:30px;line-height:1;color:var(--ink);user-select:none}
   .topbar h2{margin:0;font-weight:400;font-size:20px;letter-spacing:.8px}
-  .rule{height:1px;background:var(--hairline)}
 
   .body{padding:16px 20px 26px;display:flex;flex-direction:column;gap:16px}
 
@@ -58,7 +58,7 @@
     font-family:system-ui,sans-serif;font-size:13px;letter-spacing:.4px;color:var(--muted);
     border:1px solid transparent;
   }
-  .tab.on{background:var(--surface);border-color:var(--hairline);color:var(--ink);font-weight:600}
+  .tab.on{background:var(--surface);color:var(--ink);font-weight:600}
 
   /* 卡片：去边框、四边等距的极轻阴影 */
   .card{background:var(--surface);border-radius:18px;padding:18px;
@@ -75,12 +75,12 @@
   .hero-mark{width:26px;height:26px;border-radius:7px;background:rgba(217,119,87,.16);display:grid;place-items:center}
   .hero-mark i{width:10px;height:10px;border-radius:50%;background:var(--clay);display:block}
   .hero-num{display:flex;align-items:flex-end;gap:6px;margin-top:14px}
-  .hero-num b{font-weight:400;font-size:44px;line-height:1;letter-spacing:1px}
+  .hero-num b{font-family:Georgia,"Songti SC","SimSun","Source Han Serif SC",serif;font-weight:400;font-size:44px;line-height:1;letter-spacing:1px}
   .hero-num span{font:13px system-ui,sans-serif;color:var(--muted);padding-bottom:5px}
   .hero-div{height:1px;background:var(--hairline);margin:16px 0 14px}
   .metrics{display:flex;align-items:flex-start}
   .metric{flex:1}
-  .metric b{display:block;font-weight:400;font-size:20px;line-height:1.2}
+  .metric b{display:block;font-family:Georgia,"Songti SC","SimSun","Source Han Serif SC",serif;font-weight:400;font-size:20px;line-height:1.2}
   .metric span{display:block;margin-top:3px;font:11px system-ui,sans-serif;color:var(--muted)}
   .mdiv{width:1px;height:28px;background:var(--hairline);margin:0 12px}
 
@@ -155,8 +155,8 @@
 <div class="wrap">
   <header class="page">
     <div>
-      <h1>完成统计 · 四屏对照<span class="dot"></span></h1>
-      <p class="sub">四档同时铺开，方便一眼看全：本周 / 本月是每日柱状图，本年（第三屏）是年度热力图，累计只保留总览。视觉沿用纸与墨：米色纸画布、亮一档纸卡、1dp 细线、零投影，陶土只做记号。</p>
+      <h1>完成统计 · 三屏对照<span class="dot"></span></h1>
+      <p class="sub">三档同时铺开：本周 / 本月是每日柱状图，本年（第三屏）是年度热力图；「累计」档已删除，顶栏分隔线与页签描边也已去掉。页面文字统一改用随包思源黑体，卡片里的数字仍保留衬线数字。视觉沿用纸与墨：米色纸画布、亮一档纸卡、零投影，陶土只做记号。</p>
     </div>
     <button class="toggle" id="themeBtn">切换暗色</button>
   </header>
@@ -175,8 +175,7 @@
   const PERIODS = [
     { key:'week',  tab:'本周', label:'本周完成', name:'本周 · 每日柱状', note:'参考图 1' },
     { key:'month', tab:'本月', label:'本月完成', name:'本月 · 每日柱状', note:'参考图 2' },
-    { key:'year',  tab:'本年', label:'本年完成', name:'本年 · 年度热力图', note:'参考图 3' },
-    { key:'all',   tab:'累计', label:'累计完成', name:'累计 · 总览', note:'参考图 4' },
+    { key:'year',  tab:'本年', label:'本年完成', name:'本年 · 年度热力图', note:'参考图 3' }
   ];
   const demo = {
     week:  { total: 7,  active: 4, best: 3, elapsed: 4, values: [2,0,3,1,0,0,1] },
@@ -272,7 +271,6 @@
       <div class="device">
         <div class="statusbar"><span>14:18</span><span>5G ▮▮▮</span></div>
         <div class="topbar"><span class="back">‹</span><h2>完成统计</h2></div>
-        <div class="rule"></div>
         <div class="body">
           <div class="tabs">
             ${PERIODS.map(q => `<div class="tab ${q.key===p.key?'on':''}">${q.tab}</div>`).join('')}

@@ -27,23 +27,56 @@ import androidx.compose.ui.text.font.FontWeight
 object ScriptTypeface {
 
     private const val HAN_400 = "fonts/han_serif_400.ttf"
+    private const val HAN_500 = "fonts/han_serif_500.ttf"
     private const val HAN_600 = "fonts/han_serif_600.ttf"
     private const val LATIN_400 = "fonts/timeless_serif_400.ttf"
     private const val LATIN_600 = "fonts/timeless_serif_600.ttf"
 
-    private val cache = HashMap<Boolean, Typeface>()
+    private val cache = HashMap<Int, Typeface>()
+
+    // 数字行组合字面：思源黑体（仅 CJK，底字）+ Cascadia Mono（数字/西文/符号回退）
+    private const val MONO_CJK_400 = "fonts/sans_cjk_400.otf"
+    private const val MONO_CJK_700 = "fonts/sans_cjk_700.otf"
+    private const val MONO_LATIN_400 = "fonts/cascadia_400.ttf"
+    private const val MONO_LATIN_700 = "fonts/cascadia_700.ttf"
+    private val monoCache = HashMap<Int, Typeface>()
 
     /** FontFamily/Font 持有字体数据的 native 缓冲，必须活到进程结束。 */
     private val keepAlive = ArrayList<Any>(4)
 
-    /** 小组件与 Compose 共用；按字重取（600 及以上为 semibold）。 */
+    /** 小组件与 Compose 共用；按有效字面档位取：400 / 500（Medium）/ 600。 */
     @Synchronized
-    fun get(context: Context, semibold: Boolean): Typeface {
-        cache[semibold]?.let { return it }
+    fun get(context: Context, faceWeight: Int): Typeface {
+        val w = when {
+            faceWeight >= 600 -> 600
+            faceWeight >= 500 -> 500
+            else -> 400
+        }
+        cache[w]?.let { return it }
         val app = context.applicationContext
-        val han = if (semibold) HAN_600 else HAN_400
-        val latin = if (semibold) LATIN_600 else LATIN_400
-        return compose(app, han, latin).also { cache[semibold] = it }
+        val han = when (w) {
+            600 -> HAN_600
+            500 -> HAN_500
+            else -> HAN_400
+        }
+        // 西文只有 400/600 两档：Medium 的汉字换 500 面，拉丁仍走 400
+        val latin = if (w >= 600) LATIN_600 else LATIN_400
+        return compose(app, han, latin).also { cache[w] = it }
+    }
+
+    /** 兼容旧调用（小组件预热/取字）：false=400，true=600。 */
+    fun get(context: Context, semibold: Boolean): Typeface =
+        get(context, if (semibold) 600 else 400)
+
+    /** 数字行组合字面：CJK 走思源黑体，数字/西文/符号走等宽的 Cascadia Mono。 */
+    @Synchronized
+    fun getMono(context: Context, faceWeight: Int): Typeface {
+        val w = if (faceWeight >= 600) 700 else 400
+        monoCache[w]?.let { return it }
+        val app = context.applicationContext
+        val han = if (w == 700) MONO_CJK_700 else MONO_CJK_400
+        val latin = if (w == 700) MONO_LATIN_700 else MONO_LATIN_400
+        return compose(app, han, latin).also { monoCache[w] = it }
     }
 
     private fun compose(context: Context, hanPath: String, latinPath: String): Typeface {
@@ -57,7 +90,16 @@ object ScriptTypeface {
             val latin = loadFamily(context, latinPath)
             keepAlive += family
             keepAlive += latin
-            Typeface.CustomFallbackBuilder(family).addCustomFallback(latin).build()
+            try {
+                // 再接系统回退：用户输入的生僻字、表情等随包字体没有的字形兜底
+                Typeface.CustomFallbackBuilder(family)
+                    .addCustomFallback(latin)
+                    .setSystemFallback("sans-serif")
+                    .build()
+            } catch (_: Throwable) {
+                // 系统回退挂不上就退回只用两份随包字体
+                Typeface.CustomFallbackBuilder(family).addCustomFallback(latin).build()
+            }
         } catch (_: Throwable) {
             // 某些 ROM 的自定义字体栈不接受组合；宁可只丢西文字形，也不让界面崩。
             loadTypeface(context, hanPath) ?: Typeface.DEFAULT
@@ -85,12 +127,12 @@ object ScriptTypeface {
  */
 internal class ScriptFont(
     override val weight: FontWeight,
-    private val semibold: Boolean,
+    private val faceWeight: Int,
 ) : AndroidFont(
     FontLoadingStrategy.Blocking,
     object : AndroidFont.TypefaceLoader {
         override fun loadBlocking(context: Context, font: AndroidFont): Typeface =
-            ScriptTypeface.get(context, (font as? ScriptFont)?.semibold ?: false)
+            ScriptTypeface.get(context, (font as? ScriptFont)?.faceWeight ?: 400)
 
         override suspend fun awaitLoad(context: Context, font: AndroidFont): Typeface =
             loadBlocking(context, font)
@@ -100,7 +142,26 @@ internal class ScriptFont(
     override val style: FontStyle = FontStyle.Normal
 }
 
+internal class MonoScriptFont(
+    override val weight: FontWeight,
+    private val faceWeight: Int,
+) : AndroidFont(
+    FontLoadingStrategy.Blocking,
+    object : AndroidFont.TypefaceLoader {
+        override fun loadBlocking(context: Context, font: AndroidFont): Typeface =
+            ScriptTypeface.getMono(context, (font as? MonoScriptFont)?.faceWeight ?: 400)
+
+        override suspend fun awaitLoad(context: Context, font: AndroidFont): Typeface =
+            loadBlocking(context, font)
+    },
+    FontVariation.Settings(),
+) {
+    override val style: FontStyle = FontStyle.Normal
+}
+
+internal fun monoFont(weight: FontWeight, faceWeight: Int): Font = MonoScriptFont(weight, faceWeight)
+
 internal fun scriptFont(
     weight: FontWeight,
-    semibold: Boolean = weight.weight >= 600,
-): Font = ScriptFont(weight, semibold)
+    faceWeight: Int = if (weight.weight >= 600) 600 else 400,
+): Font = ScriptFont(weight, faceWeight)

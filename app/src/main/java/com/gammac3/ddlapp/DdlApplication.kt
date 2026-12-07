@@ -31,6 +31,9 @@ class DdlApplication : Application() {
         Thread {
             com.gammac3.ddlapp.ui.theme.ScriptTypeface.get(this, semibold = false)
             com.gammac3.ddlapp.ui.theme.ScriptTypeface.get(this, semibold = true)
+            com.gammac3.ddlapp.ui.theme.ScriptTypeface.get(this, faceWeight = 500)
+            com.gammac3.ddlapp.ui.theme.ScriptTypeface.getMono(this, 400)
+            com.gammac3.ddlapp.ui.theme.ScriptTypeface.getMono(this, 700)
         }.apply { isDaemon = true }.start()
     }
 }

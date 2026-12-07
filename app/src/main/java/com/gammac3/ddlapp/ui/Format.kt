@@ -47,4 +47,21 @@ object Format {
     }
 
     fun leadText(context: Context, minutes: Long): String = LeadLabels.text(context, minutes)
+
+    /** 「今天 20:00」「明天 09:00」「后天 08:00」「12月9日 07:30」式的提醒时刻。 */
+    fun moment(context: Context, millis: Long, nowMillis: Long): String {
+        val z = Instant.ofEpochMilli(millis).atZone(zone)
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        val days = z.toLocalDate().toEpochDay() - today.toEpochDay()
+        val time = z.format(DateTimeFormatter.ofPattern("HH:mm"))
+        val day = when (days) {
+            0L -> context.getString(R.string.group_today)
+            1L -> context.getString(R.string.group_tomorrow)
+            2L -> context.getString(R.string.moment_day_after)
+            else -> z.format(
+                DateTimeFormatter.ofPattern(context.getString(R.string.fmt_moment_day), locale(context)),
+            )
+        }
+        return context.getString(R.string.fmt_moment, day, time)
+    }
 }

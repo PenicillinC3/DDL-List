@@ -43,11 +43,9 @@
     <string name="statistics_tab_week">本周</string>
     <string name="statistics_tab_month">本月</string>
     <string name="statistics_tab_year">本年</string>
-    <string name="statistics_tab_all">累计</string>
     <string name="statistics_week">本周完成</string>
     <string name="statistics_month">本月完成</string>
     <string name="statistics_year">本年完成</string>
-    <string name="statistics_all">累计完成</string>
     <string name="statistics_unit_item">项</string>
     <string name="statistics_active_days">活跃天数</string>
     <string name="statistics_best_day">单日最多</string>
@@ -105,8 +103,9 @@
     <string name="card_done_tag">已完成</string>
     <string name="card_due">期限 %1$s</string>
     <string name="pill_muted">不提醒</string>
-    <string name="pill_at_deadline">到期时提醒</string>
-    <string name="pill_early">提前 %1$s</string>
+    <string name="fmt_moment">%1$s %2$s</string>
+    <string name="fmt_moment_day">M月d日</string>
+    <string name="moment_day_after">后天</string>
     <string name="chip_postpone">顺延</string>
     <string name="postpone_tonight">今晚 23:59</string>
     <string name="postpone_tomorrow">明天 23:59</string>

@@ -73,9 +73,8 @@ import com.gammac3.ddlapp.ui.SlideMs
 import com.gammac3.ddlapp.ui.theme.AppPrefs
 import com.gammac3.ddlapp.ui.theme.FontMode
 import com.gammac3.ddlapp.ui.theme.LocalThemeSweep
-import com.gammac3.ddlapp.ui.theme.SerifFont
 import com.gammac3.ddlapp.ui.theme.ThemeMode
-import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.SansFont
 import com.gammac3.ddlapp.ui.theme.homeListCanvasColor
 import com.gammac3.ddlapp.ui.theme.homeListCardColor
 import com.gammac3.ddlapp.ui.theme.paperCardColor
@@ -146,8 +145,8 @@ fun DdlSettingsScreen(
         val text = pendingImportText // 定格快照：确认回调里用
         AlertDialog(
             onDismissRequest = { pendingImportText = null },
-            title = { Text(stringResource(R.string.dialog_import_title, qty(pendingImportCount))) },
-            text = { Text(stringResource(R.string.dialog_import_body)) },
+            title = { Text(stringResource(R.string.dialog_import_title, qty(pendingImportCount)), fontFamily = SansFont) },
+            text = { Text(stringResource(R.string.dialog_import_body), fontFamily = SansFont) },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
@@ -170,7 +169,7 @@ fun DdlSettingsScreen(
                                 toast(context.getString(R.string.toast_import_failed, t.message))
                             }
                         }
-                    }) { Text(stringResource(R.string.btn_append)) }
+                    }) { Text(stringResource(R.string.btn_append), fontFamily = SansFont) }
                     TextButton(onClick = {
                         if (text == null) return@TextButton
                         pendingImportText = null
@@ -187,11 +186,11 @@ fun DdlSettingsScreen(
                                 toast(context.getString(R.string.toast_import_failed, t.message))
                             }
                         }
-                    }) { Text(stringResource(R.string.btn_restore), color = MaterialTheme.colorScheme.error) }
+                    }) { Text(stringResource(R.string.btn_restore), color = MaterialTheme.colorScheme.error, fontFamily = SansFont) }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingImportText = null }) { Text(stringResource(R.string.btn_cancel)) }
+                TextButton(onClick = { pendingImportText = null }) { Text(stringResource(R.string.btn_cancel), fontFamily = SansFont) }
             },
         )
     }
@@ -317,13 +316,13 @@ fun DdlSettingsScreen(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 stringResource(R.string.settings_dark_mode),
-                                fontFamily = UiFont,
+                                fontFamily = SansFont,
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 darkModeSubtitle(),
-                                fontFamily = UiFont,
+                                fontFamily = SansFont,
                                 fontSize = 10.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 2.dp),
@@ -385,7 +384,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
             Text(
                 stringResource(R.string.settings_title),
                 modifier = Modifier.align(Alignment.Center),
-                fontFamily = SerifFont,
+                fontFamily = SansFont,
                 fontSize = 20.sp,
                 letterSpacing = 0.8.sp,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -399,7 +398,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        fontFamily = UiFont,
+        fontFamily = SansFont,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.5.sp,
@@ -465,7 +464,7 @@ private fun SettingsRow(
         ) {
             Text(
                 title,
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
@@ -473,7 +472,7 @@ private fun SettingsRow(
             if (status != null) {
                 Text(
                     status,
-                    fontFamily = UiFont,
+                    fontFamily = SansFont,
                     fontSize = 12.5.sp,
                     color = if (statusGood) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.error,
@@ -498,14 +497,14 @@ private fun StaticRow(first: Boolean, last: Boolean, title: String, value: Strin
         ) {
             Text(
                 title,
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 value,
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 12.5.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -653,13 +652,13 @@ private fun FontStyleRow(first: Boolean, last: Boolean) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.settings_font_style),
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         fontModeLabel(),
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 10.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
@@ -726,7 +725,7 @@ private fun FontMenuItem(
         text = {
             Text(
                 label,
-                fontFamily = UiFont,
+                fontFamily = SansFont,
                 fontSize = 15.sp,
                 color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
             )
