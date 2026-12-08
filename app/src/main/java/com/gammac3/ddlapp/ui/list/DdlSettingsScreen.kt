@@ -239,7 +239,7 @@ fun DdlSettingsScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
         ) {
             // ═════ 数据 ═════
-            SectionTitle(stringResource(R.string.settings_section_data))
+            SectionTitle(stringResource(R.string.settings_section_data), first = true)
             SettingsGroup {
                 SettingsRow(
                     first = true,
@@ -408,9 +408,10 @@ private fun SettingsTopBar(onBack: () -> Unit) {
     }
 }
 
-/** 分组标题：与列表分组头同一套语汇（字距拉开的章节标签）。 */
+/** 分组标题：与列表分组头同一套语汇（字距拉开的章节标签）。
+ *  首组贴着顶栏（4dp），其余组之间保持 18dp 的呼吸。 */
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, first: Boolean = false) {
     Text(
         text = text,
         fontFamily = SansFont,
@@ -418,7 +419,7 @@ private fun SectionTitle(text: String) {
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.5.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 4.dp, top = if (first) 4.dp else 18.dp, bottom = 8.dp),
     )
 }
 
