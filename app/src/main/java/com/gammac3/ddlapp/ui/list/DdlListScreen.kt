@@ -458,7 +458,12 @@ fun DdlListScreen(
                     .fillMaxWidth()
                     .padding(top = headerHeight)
                     .graphicsLayer {
-                        translationY = -headerScrolledPx.coerceAtMost(headerBlockPx).toFloat()
+                        // 位移上限 = 顶栏高 + 自身高：要能整块滑进磨砂带并继续滑出屏幕。
+                        // 只滑自身高的话，停下来的位置正好压在标题那一行——磨砂在带子下半段
+                        // 已经很弱，页签会与「DDL 清单」重叠。
+                        translationY = -headerScrolledPx
+                            .coerceAtMost(headerPx + headerBlockPx)
+                            .toFloat()
                     }
                     .onGloballyPositioned { headerBlockPx = it.size.height }
                     .padding(horizontal = 16.dp),

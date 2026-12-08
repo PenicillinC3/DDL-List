@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -243,6 +245,7 @@ fun DdlSettingsScreen(
                     first = true,
                     last = false,
                     title = stringResource(R.string.menu_export_json),
+                    icon = R.drawable.ic_export,
                     onClick = {
                         exportLauncher.launch(
                             context.getString(R.string.export_file_prefix) + LocalDate.now() + ".json",
@@ -253,6 +256,7 @@ fun DdlSettingsScreen(
                     first = false,
                     last = true,
                     title = stringResource(R.string.menu_import_json),
+                    icon = R.drawable.ic_import,
                     onClick = {
                         importLauncher.launch(
                             arrayOf("application/json", "text/plain", "application/octet-stream"),
@@ -268,6 +272,7 @@ fun DdlSettingsScreen(
                     first = true,
                     last = false,
                     title = stringResource(R.string.settings_notifications),
+                    icon = R.drawable.ic_bell,
                     status = stringResource(
                         if (notifGranted) R.string.settings_status_on else R.string.settings_status_off,
                     ),
@@ -283,6 +288,7 @@ fun DdlSettingsScreen(
                     first = false,
                     last = true,
                     title = stringResource(R.string.settings_exact_alarm),
+                    icon = R.drawable.ic_bell_active,
                     status = stringResource(
                         if (exactOk) R.string.settings_status_on else R.string.settings_status_off,
                     ),
@@ -342,12 +348,21 @@ fun DdlSettingsScreen(
                     last = false,
                     title = stringResource(R.string.settings_version),
                     value = versionName,
+                    icon = R.drawable.ic_info,
+                )
+                StaticRow(
+                    first = false,
+                    last = false,
+                    title = stringResource(R.string.settings_repo),
+                    value = stringResource(R.string.settings_repo_value),
+                    icon = R.drawable.ic_store,
                 )
                 StaticRow(
                     first = false,
                     last = true,
                     title = stringResource(R.string.settings_license),
                     value = stringResource(R.string.settings_license_value),
+                    icon = R.drawable.ic_license,
                 )
             }
         }
@@ -451,6 +466,7 @@ private fun SettingsRow(
     title: String,
     status: String? = null,
     statusGood: Boolean = true,
+    @DrawableRes icon: Int? = null,
     onClick: () -> Unit,
 ) {
     SettingsItem(first = first, last = last, onClick = onClick) {
@@ -462,6 +478,14 @@ private fun SettingsRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (icon != null) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
             Text(
                 title,
                 fontFamily = SansFont,
@@ -485,7 +509,13 @@ private fun SettingsRow(
 
 /** 静态行：只读信息，右侧是值而非 chevron。 */
 @Composable
-private fun StaticRow(first: Boolean, last: Boolean, title: String, value: String) {
+private fun StaticRow(
+    first: Boolean,
+    last: Boolean,
+    title: String,
+    value: String,
+    @DrawableRes icon: Int? = null,
+) {
     SettingsItem(first = first, last = last) {
         Row(
             Modifier
@@ -495,6 +525,14 @@ private fun StaticRow(first: Boolean, last: Boolean, title: String, value: Strin
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (icon != null) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
             Text(
                 title,
                 fontFamily = SansFont,
@@ -512,12 +550,14 @@ private fun StaticRow(first: Boolean, last: Boolean, title: String, value: Strin
     }
 }
 
+/** 18sp 的 › 比旁边的 14sp 标题大，行盒居中后基线落低，光学上提 1dp 对齐（与预览一致）。 */
 @Composable
 private fun Chevron() {
     Text(
         "›",
         fontSize = 18.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.offset(y = (-1).dp),
     )
 }
 
@@ -562,8 +602,9 @@ private val SegPad = 3.dp
 private fun DarkModeSegmented() {
     val current by AppPrefs.themeMode.collectAsState()
     val requestTheme = LocalThemeSweep.current
-    val density = LocalDensity.current
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
+    // 三档各自在根坐标系里的中心，点击时现取（布局每变一次就更新）
+    val origins = remember { arrayOfNulls<Offset>(modes.size) }
     val idx = modes.indexOf(current).coerceAtLeast(0)
     val offset by animateDpAsState(
         targetValue = (SegItemW + SegGap) * idx,
@@ -600,18 +641,21 @@ private fun DarkModeSegmented() {
                         ThemeMode.DARK -> R.string.settings_theme_dark
                     }
                 )
-                val originInRoot = with(density) {
-                    Offset(
-                        x = (SegPad + (SegItemW + SegGap) * i + SegItemW / 2).toPx(),
-                        y = (SegPad + SegItemH / 2).toPx(),
-                    )
-                }
                 Box(
                     Modifier
                         .size(SegItemW, SegItemH)
+                        // 记下本档图标在根坐标系里的中心：扩散圆从这里起。
+                        // 早先是在分段控件自己的局部坐标里算的，直接当成整屏坐标用，
+                        // 圆就从屏幕左上角附近冒出来，不是图标处。
+                        .onGloballyPositioned { c ->
+                            origins[i] = c.localToRoot(
+                                Offset(c.size.width / 2f, c.size.height / 2f),
+                            )
+                        }
                         .clip(SegThumbShape)
                         .clickable {
-                            if (requestTheme != null) requestTheme(mode, originInRoot)
+                            val origin = origins[i] ?: Offset.Zero
+                            if (requestTheme != null) requestTheme(mode, origin)
                             else AppPrefs.setThemeMode(mode)
                         },
                     contentAlignment = Alignment.Center,

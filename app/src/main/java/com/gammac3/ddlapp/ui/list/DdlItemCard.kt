@@ -7,11 +7,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -174,11 +177,11 @@ fun DdlItemCard(
                     nowMillis = nowMillis,
                 )
                 if (overdue && !row.isDone) {
-                    Spacer(Modifier.weight(1f))
                     PostponeChip(
                         deadlineMillis = row.deadlineMillis,
                         nowMillis = nowMillis,
                         onPostpone = onPostpone,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -186,7 +189,16 @@ fun DdlItemCard(
     }
 }
 
-/** 逾期一键顺延：描边胶囊，外层透明 contact 环补足 48dp 防误触；
+/** 「›」比相邻文字大 2.5sp，字体的上/下伸部等比放大，行盒居中后基线会落低约 1.5dp；
+ *  按预览实测的墨迹重心光学上提，让它落在文字的视觉中线上（同为 13sp 的 › 共用）。 */
+private val ChevronOpticalOffset = (-1.5).dp
+
+/** 通栏顺延条里是 14sp 的 › 对 12.5sp 的文字。旁边是纯中文「顺延」，字面重心比
+ *  「今天 22:59」里的数字更高，实测未上提时偏低 2.3dp，故比小胶囊那档提得更多。 */
+private val ChevronOpticalOffsetLg = (-2.3).dp
+
+/** 逾期一键顺延：整行通栏的胶囊按钮条（与提醒胶囊同料 —— surfaceVariant 底、无描边、等宽小字），
+ *  文字居中；视觉 32dp 高，点击区由外层 44dp 的透明 Box 承担，保住 44dp 防误触。
  *  按压微缩走 R48 的 pressed 反馈语汇（无 ripple）。菜单目标：今晚/明天 23:59、
  *  明天同一时刻、自定义（onPostpone(null) → 屏上层转编辑器）。 */
 @Composable
@@ -200,8 +212,9 @@ private fun PostponeChip(
     var menuOpen by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    // 通栏宽度下 0.94 会缩掉十几 dp，压到 0.97 才是「按下去」而不是「躲一下」
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
+        targetValue = if (pressed) 0.97f else 1f,
         animationSpec = tween(140),
         label = "postponePress",
     )
@@ -216,37 +229,44 @@ private fun PostponeChip(
     val tomorrowLabel = stringResource(R.string.postpone_tomorrow)
     val sameTimeLabel = stringResource(R.string.postpone_same_time)
     val customLabel = stringResource(R.string.postpone_custom)
+    val shape = CircleShape
+    val background = MaterialTheme.colorScheme.surfaceVariant
+    val foreground = MaterialTheme.colorScheme.onSurface
+    // 通栏按钮条：视觉 32dp 高，外层 44dp 的透明 Box 负责点击区与行高
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size(width = 54.dp, height = 44.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clickable(interactionSource = interaction, indication = null) { menuOpen = true },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
             modifier = Modifier
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
                 }
-                .clip(CircleShape)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = CircleShape,
-                )
-                .clickable(interactionSource = interaction, indication = null) { menuOpen = true }
-                .padding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                .fillMaxWidth()
+                .height(32.dp)
+                .clip(shape)
+                .background(color = background, shape = shape),
         ) {
             Text(
                 text = postponeText,
-                fontFamily = UiFont,
-                fontSize = 11.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = MonoFont,
+                fontSize = 12.5.sp,
+                color = foreground,
             )
-            Spacer(Modifier.width(3.dp))
             Text(
-                text = "▾",
-                fontSize = 9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "›",
+                fontSize = 14.sp,
+                lineHeight = 12.5.sp,
+                color = foreground.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .padding(start = 2.dp)
+                    .offset(y = ChevronOpticalOffsetLg),
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -338,7 +358,9 @@ private fun ReminderPill(
                     fontSize = 13.sp,
                     lineHeight = 10.5.sp,
                     color = foreground.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(start = 2.dp),
+                    modifier = Modifier
+                        .padding(start = 2.dp)
+                        .offset(y = ChevronOpticalOffset),
                 )
             }
         }

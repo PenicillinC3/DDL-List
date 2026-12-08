@@ -1,7 +1,6 @@
 package com.gammac3.ddlapp.capture
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,8 +32,9 @@ import com.gammac3.ddlapp.R
 import com.gammac3.ddlapp.ui.theme.UiFont
 
 /**
- * 顶栏入口胶囊：26dp 高、15dp 星芒图标 +「自动识别」。
- * 实心墨色 = 悬浮球已开启；细边 = 未开启。点击始终打开设置卡，不直接切换。
+ * 顶栏入口胶囊：26dp 高、14dp 星芒图标 +「自动识别」。
+ * 实心墨色 = 悬浮球已开启；暖灰纸面（与提醒胶囊同料，无描边）= 未开启。
+ * 点击始终打开设置卡，不直接切换。
  */
 @Composable
 fun CaptureEntryCapsule(onClick: () -> Unit) {
@@ -46,11 +45,11 @@ fun CaptureEntryCapsule(onClick: () -> Unit) {
     val running = enabled && connected
 
     val shape = CircleShape
-    val background = if (running) MaterialTheme.colorScheme.inverseSurface else Color.Transparent
+    // 未开启态与提醒胶囊同料：暖灰纸面 + 墨色字，不再用描边
+    val background = if (running) MaterialTheme.colorScheme.inverseSurface
+    else MaterialTheme.colorScheme.surfaceVariant
     val content = if (running) MaterialTheme.colorScheme.inverseOnSurface
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    val border = if (running) MaterialTheme.colorScheme.inverseSurface
-    else MaterialTheme.colorScheme.outlineVariant
+    else MaterialTheme.colorScheme.onSurface
     val stateDesc = stringResource(
         if (running) R.string.capture_state_running else R.string.capture_state_off,
     )
@@ -64,7 +63,6 @@ fun CaptureEntryCapsule(onClick: () -> Unit) {
                 .height(26.dp)
                 .clip(shape)
                 .background(background)
-                .border(1.dp, border, shape)
                 .clickable(onClick = onClick)
                 .semantics { stateDescription = stateDesc }
                 .padding(start = 7.dp, end = 9.dp),

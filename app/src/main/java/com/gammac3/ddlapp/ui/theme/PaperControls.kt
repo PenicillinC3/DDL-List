@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -44,10 +45,11 @@ fun StampChip(
     text: String,
     selected: Boolean,
     shape: Shape = CircleShape,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Box(
-        Modifier
+        modifier
             .clip(shape)
             .background(
                 if (selected) MaterialTheme.colorScheme.inverseSurface else Color.Transparent,
@@ -61,6 +63,8 @@ fun StampChip(
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
+        // 等宽格子（weight）时文字居中；内容宽度时 Box 正好包住文字，居中无副作用
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,

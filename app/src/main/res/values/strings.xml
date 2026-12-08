@@ -39,6 +39,8 @@
     <string name="settings_version">版本</string>
     <string name="settings_license">字体与许可</string>
     <string name="settings_license_value">Source Han Serif · Timeless</string>
+    <string name="settings_repo">仓库</string>
+    <string name="settings_repo_value">github.com/PenicillinC3/DDL-List</string>
     <string name="statistics_title">完成统计</string>
     <string name="statistics_tab_week">本周</string>
     <string name="statistics_tab_month">本月</string>

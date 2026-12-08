@@ -1,6 +1,5 @@
 package com.gammac3.ddlapp.ui.editor
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -57,8 +57,9 @@ import com.gammac3.ddlapp.notify.CandidateLeads
 import com.gammac3.ddlapp.notify.LeadLabels
 import com.gammac3.ddlapp.ui.list.DdlDraft
 import com.gammac3.ddlapp.ui.theme.FieldShape
-import com.gammac3.ddlapp.ui.theme.FigureFont
+import com.gammac3.ddlapp.ui.theme.MonoFont
 import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.monoTypography
 import com.gammac3.ddlapp.ui.theme.SectionLabel
 import com.gammac3.ddlapp.ui.theme.SerifFont
 import com.gammac3.ddlapp.ui.theme.StampChip
@@ -127,6 +128,7 @@ fun DdlEditorSheet(
                 Text(
                     stringResource(if (editing == null) R.string.add_ddl else R.string.edit_ddl),
                     fontFamily = SerifFont,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 23.sp,
                     lineHeight = 30.sp,
                     letterSpacing = 0.6.sp,
@@ -140,12 +142,19 @@ fun DdlEditorSheet(
             }
             OutlinedTextField(
                 value = title, onValueChange = { title = it },
-                label = { Text(stringResource(R.string.editor_title_required)) },
+                label = {
+                    Text(
+                        stringResource(R.string.editor_title_required),
+                        fontFamily = SerifFont,
+                        fontWeight = FontWeight.Medium,
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 shape = FieldShape,
                 colors = fieldColors,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     fontFamily = SerifFont,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 17.sp,
                     letterSpacing = 0.2.sp,
                 ),
@@ -168,8 +177,9 @@ fun DdlEditorSheet(
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                         shape = FieldShape,
                         colors = fieldColors,
+                        // 日期/时间读数用等宽组合：数字 Cascadia Mono，中文思源黑体
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = FigureFont,
+                            fontFamily = MonoFont,
                             fontSize = 15.sp,
                         ),
                     )
@@ -189,8 +199,9 @@ fun DdlEditorSheet(
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                         shape = FieldShape,
                         colors = fieldColors,
+                        // 日期/时间读数用等宽组合：数字 Cascadia Mono，中文思源黑体
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = FigureFont,
+                            fontFamily = MonoFont,
                             fontSize = 15.sp,
                         ),
                     )
@@ -225,13 +236,18 @@ fun DdlEditorSheet(
                         .background(MaterialTheme.colorScheme.outlineVariant),
                 )
             }
+            // 9 个选项排成 3×3 的等宽格子：内容宽度的流式换行会排出 5+4 的锯齿，
+            // 而且行间没有间距，挤在一起。三列刚好整除，每格等宽、列列对齐。
             FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+                maxItemsInEachRow = 3,
             ) {
                 StampChip(
                     text = stringResource(R.string.pill_muted),
                     selected = muted,
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         muted = !muted
                         if (muted) leads = emptySet()
@@ -242,6 +258,7 @@ fun DdlEditorSheet(
                     StampChip(
                         text = LeadLabels.text(context, lead),
                         selected = selected,
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             leads = if (selected) leads - lead else leads + lead
                             muted = false
@@ -262,7 +279,8 @@ fun DdlEditorSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 保存按钮使用墨色底。
+                // 保存按钮：与卡片上的顺延条同一套材质 —— 暖灰纸面胶囊、无描边；
+                // 禁用态只是把纸面调淡、字转灰，不画边框。
                 Button(
                     enabled = canSave,
                     onClick = {
@@ -278,16 +296,12 @@ fun DdlEditorSheet(
                         )
                     },
                     modifier = Modifier.weight(2f).height(46.dp),
-                    shape = RoundedCornerShape(3.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.inverseSurface,
-                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                        disabledContainerColor = Color.Transparent,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                    border = if (canSave) null else BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant,
                     ),
                     contentPadding = PaddingValues(horizontal = 16.dp),
                 ) {
@@ -340,37 +354,42 @@ fun DdlEditorSheet(
             initialSelectedDateMillis = z.toLocalDate()
                 .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
-        DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { picked ->
-                        val newDate = Instant.ofEpochMilli(picked).atZone(ZoneOffset.UTC).toLocalDate()
-                        z = newDate.atTime(z.hour, z.minute).atZone(zone)
-                    }
-                    showDate = false
-                }) { Text(stringResource(R.string.btn_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text(stringResource(R.string.btn_cancel)) } },
-        ) {
-            DatePicker(state = pickerState)
+        // 选择器是 M3 组件，字族由 Typography 决定：局部换成等宽组合
+        MaterialTheme(typography = monoTypography()) {
+            DatePickerDialog(
+                onDismissRequest = { showDate = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pickerState.selectedDateMillis?.let { picked ->
+                            val newDate = Instant.ofEpochMilli(picked).atZone(ZoneOffset.UTC).toLocalDate()
+                            z = newDate.atTime(z.hour, z.minute).atZone(zone)
+                        }
+                        showDate = false
+                    }) { Text(stringResource(R.string.btn_ok)) }
+                },
+                dismissButton = { TextButton(onClick = { showDate = false }) { Text(stringResource(R.string.btn_cancel)) } },
+            ) {
+                DatePicker(state = pickerState)
+            }
         }
     }
     if (showTime) {
         val timeState = rememberTimePickerState(
             initialHour = z.hour, initialMinute = z.minute, is24Hour = true,
         )
-        AlertDialog(
-            onDismissRequest = { showTime = false },
-            title = { Text(stringResource(R.string.editor_pick_time)) },
-            text = { TimePicker(state = timeState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    z = z.withHour(timeState.hour).withMinute(timeState.minute)
-                    showTime = false
-                }) { Text(stringResource(R.string.btn_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.btn_cancel)) } },
-        )
+        MaterialTheme(typography = monoTypography()) {
+            AlertDialog(
+                onDismissRequest = { showTime = false },
+                title = { Text(stringResource(R.string.editor_pick_time)) },
+                text = { TimePicker(state = timeState) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        z = z.withHour(timeState.hour).withMinute(timeState.minute)
+                        showTime = false
+                    }) { Text(stringResource(R.string.btn_ok)) }
+                },
+                dismissButton = { TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.btn_cancel)) } },
+            )
+        }
     }
 }
