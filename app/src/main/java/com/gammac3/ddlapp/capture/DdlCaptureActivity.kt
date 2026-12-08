@@ -79,7 +79,7 @@ import com.gammac3.ddlapp.notify.LeadLabels
 import com.gammac3.ddlapp.ui.theme.DdlAppTheme
 import com.gammac3.ddlapp.ui.theme.FieldShape
 import com.gammac3.ddlapp.ui.theme.MonoFont
-import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.SansFont
 import com.gammac3.ddlapp.ui.theme.monoTypography
 import com.gammac3.ddlapp.ui.theme.SectionLabel
 import com.gammac3.ddlapp.ui.theme.SerifFont
@@ -327,7 +327,7 @@ private fun CaptureCard(
                         )
                         Text(
                             stringResource(R.string.capture_card_subtitle),
-                            fontFamily = UiFont,
+                            fontFamily = SansFont,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -335,6 +335,7 @@ private fun CaptureCard(
                     IconButton(onClick = onCancel) {
                         Text(
                             "×",
+                            fontFamily = SansFont,
                             fontSize = 20.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -409,7 +410,7 @@ private fun CaptureCard(
                             value = stringResource(R.string.editor_date_value, dateText),
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text(stringResource(R.string.editor_date)) },
+                            label = { Text(stringResource(R.string.editor_date), fontFamily = SansFont) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = FieldShape,
@@ -433,7 +434,7 @@ private fun CaptureCard(
                             value = stringResource(R.string.editor_time_value, timeText),
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text(stringResource(R.string.editor_time)) },
+                            label = { Text(stringResource(R.string.editor_time), fontFamily = SansFont) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = FieldShape,
@@ -457,18 +458,18 @@ private fun CaptureCard(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.editor_note_optional)) },
+                    label = { Text(stringResource(R.string.editor_note_optional), fontFamily = SansFont) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = FieldShape,
                     colors = fieldColors,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 14.sp,
                     ),
                 )
 
-                SectionLabel(stringResource(R.string.editor_leads_title))
+                SectionLabel(stringResource(R.string.editor_leads_title), fontFamily = SansFont)
                 // 9 个选项排成 3×3 的等宽格子：内容宽度的流式换行会排出 5+4 的锯齿，
                 // 而且行间没有间距，挤在一起。三列刚好整除，每格等宽、列列对齐。
                 FlowRow(
@@ -505,7 +506,7 @@ private fun CaptureCard(
                 if (noText) {
                     Text(
                         stringResource(R.string.capture_no_text),
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -513,7 +514,7 @@ private fun CaptureCard(
                 } else if (noDeadline) {
                     Text(
                         stringResource(R.string.capture_no_deadline),
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -522,7 +523,7 @@ private fun CaptureCard(
                 if (inPast) {
                     Text(
                         stringResource(R.string.editor_past_error),
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 11.5.sp,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -530,7 +531,7 @@ private fun CaptureCard(
                 if (saveFailed) {
                     Text(
                         stringResource(R.string.capture_save_failed),
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 11.5.sp,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -539,7 +540,7 @@ private fun CaptureCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.capture_duplicate),
-                            fontFamily = UiFont,
+                            fontFamily = SansFont,
                             fontSize = 11.5.sp,
                             lineHeight = 17.sp,
                             color = MaterialTheme.colorScheme.error,
@@ -548,7 +549,7 @@ private fun CaptureCard(
                         TextButton(onClick = { save(forceDuplicate = true) }) {
                             Text(
                                 stringResource(R.string.capture_add_anyway),
-                                fontFamily = UiFont,
+                                fontFamily = SansFont,
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.primary,
                                 textDecoration = TextDecoration.Underline,
@@ -575,7 +576,7 @@ private fun CaptureCard(
                     ) {
                         Text(
                             stringResource(R.string.btn_cancel),
-                            fontFamily = UiFont,
+                            fontFamily = SansFont,
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -597,7 +598,7 @@ private fun CaptureCard(
                     ) {
                         Text(
                             stringResource(R.string.capture_btn_add),
-                            fontFamily = UiFont,
+                            fontFamily = SansFont,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.6.sp,
@@ -607,7 +608,7 @@ private fun CaptureCard(
 
                 Text(
                     stringResource(R.string.capture_privacy),
-                    fontFamily = UiFont,
+                    fontFamily = SansFont,
                     fontSize = 10.sp,
                     lineHeight = 15.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

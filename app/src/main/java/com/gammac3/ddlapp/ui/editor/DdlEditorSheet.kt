@@ -57,7 +57,7 @@ import com.gammac3.ddlapp.ui.list.DdlDraft
 import com.gammac3.ddlapp.ui.theme.DangerRed
 import com.gammac3.ddlapp.ui.theme.FieldShape
 import com.gammac3.ddlapp.ui.theme.MonoFont
-import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.SansFont
 import com.gammac3.ddlapp.ui.theme.monoTypography
 import com.gammac3.ddlapp.ui.theme.SectionLabel
 import com.gammac3.ddlapp.ui.theme.SerifFont
@@ -166,7 +166,7 @@ fun DdlEditorSheet(
                     OutlinedTextField(
                         value = stringResource(R.string.editor_date_value, dateText),
                         onValueChange = {}, readOnly = true,
-                        label = { Text(stringResource(R.string.editor_date)) },
+                        label = { Text(stringResource(R.string.editor_date), fontFamily = SansFont) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                         shape = FieldShape,
                         colors = fieldColors,
@@ -188,7 +188,7 @@ fun DdlEditorSheet(
                     OutlinedTextField(
                         value = stringResource(R.string.editor_time_value, timeText),
                         onValueChange = {}, readOnly = true,
-                        label = { Text(stringResource(R.string.editor_time)) },
+                        label = { Text(stringResource(R.string.editor_time), fontFamily = SansFont) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                         shape = FieldShape,
                         colors = fieldColors,
@@ -209,17 +209,17 @@ fun DdlEditorSheet(
             }
             OutlinedTextField(
                 value = note, onValueChange = { note = it },
-                label = { Text(stringResource(R.string.editor_note_optional)) },
+                label = { Text(stringResource(R.string.editor_note_optional), fontFamily = SansFont) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 shape = FieldShape,
                 colors = fieldColors,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = UiFont,
+                    fontFamily = SansFont,
                     fontSize = 14.sp,
                 ),
             )
             // 小标题：字距拉开的小号标签
-            SectionLabel(stringResource(R.string.editor_leads_title))
+            SectionLabel(stringResource(R.string.editor_leads_title), fontFamily = SansFont)
             // 9 个选项排成 3×3 的等宽格子：内容宽度的流式换行会排出 5+4 的锯齿，
             // 而且行间没有间距，挤在一起。三列刚好整除，每格等宽、列列对齐。
             FlowRow(
@@ -253,7 +253,7 @@ fun DdlEditorSheet(
             if (editing == null && inPast) {
                 Text(
                     stringResource(R.string.editor_past_error),
-                    fontFamily = UiFont,
+                    fontFamily = SansFont,
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 11.5.sp,
                 )
@@ -291,7 +291,7 @@ fun DdlEditorSheet(
                 ) {
                     Text(
                         stringResource(R.string.btn_save),
-                        fontFamily = UiFont,
+                        fontFamily = SansFont,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.6.sp,
@@ -314,7 +314,7 @@ fun DdlEditorSheet(
                                 if (editing.isDone) R.string.editor_mark_not_done
                                 else R.string.editor_mark_done,
                             ),
-                            fontFamily = UiFont,
+                            fontFamily = SansFont,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.3.sp,
@@ -342,7 +342,7 @@ fun DdlEditorSheet(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 stringResource(R.string.btn_delete),
-                                fontFamily = UiFont,
+                                fontFamily = SansFont,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.3.sp,

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -68,7 +69,7 @@ fun StampChip(
     ) {
         Text(
             text = text,
-            fontFamily = UiFont,
+            fontFamily = SansFont,
             fontSize = 12.sp,
             letterSpacing = 0.3.sp,
             color = if (selected) MaterialTheme.colorScheme.inverseOnSurface
@@ -77,12 +78,16 @@ fun StampChip(
     }
 }
 
-/** 小标题：字距拉开的小号标签，配一条收尾细线（章节感）。 */
+/** 小标题：字距拉开的小号标签。字面默认跟随界面字体，编辑/识别浮卡传入随包思源黑体。 */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    fontFamily: FontFamily = UiFont,
+) {
     Text(
         text = text,
-        fontFamily = UiFont,
+        fontFamily = fontFamily,
         fontSize = 10.5.sp,
         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         letterSpacing = 1.5.sp,
