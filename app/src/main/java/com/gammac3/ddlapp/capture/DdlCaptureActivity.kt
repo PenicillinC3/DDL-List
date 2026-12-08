@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +38,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -342,11 +340,6 @@ private fun CaptureCard(
                         )
                     }
                 }
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-
                 if (datedCandidates.size > 1) {
                     FlowRow(
                         Modifier.fillMaxWidth(),
@@ -475,16 +468,7 @@ private fun CaptureCard(
                     ),
                 )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel(stringResource(R.string.editor_leads_title))
-                    Spacer(
-                        Modifier
-                            .weight(1f)
-                            .padding(start = 12.dp)
-                            .height(1.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    )
-                }
+                SectionLabel(stringResource(R.string.editor_leads_title))
                 // 9 个选项排成 3×3 的等宽格子：内容宽度的流式换行会排出 5+4 的锯齿，
                 // 而且行间没有间距，挤在一起。三列刚好整除，每格等宽、列列对齐。
                 FlowRow(
