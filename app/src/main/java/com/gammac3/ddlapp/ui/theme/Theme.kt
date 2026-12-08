@@ -28,6 +28,9 @@ val Ink = Color(0xFF141413)
 val InkSoft = Color(0xFF3D3D3A)
 val Rust = Color(0xFF9C3D24)
 
+/** 删除按钮的正红：比 error 的赭红更正，固定配纯白字，深浅主题一致。 */
+val DangerRed = Color(0xFFC62828)
+
 private val LightColors = lightColorScheme(
     primary = ClayDeep,
     onPrimary = Paper,

@@ -1,6 +1,5 @@
 package com.gammac3.ddlapp.ui.editor
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +25,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -56,6 +54,7 @@ import com.gammac3.ddlapp.model.DdlRow
 import com.gammac3.ddlapp.notify.CandidateLeads
 import com.gammac3.ddlapp.notify.LeadLabels
 import com.gammac3.ddlapp.ui.list.DdlDraft
+import com.gammac3.ddlapp.ui.theme.DangerRed
 import com.gammac3.ddlapp.ui.theme.FieldShape
 import com.gammac3.ddlapp.ui.theme.MonoFont
 import com.gammac3.ddlapp.ui.theme.UiFont
@@ -123,23 +122,17 @@ fun DdlEditorSheet(
                 .padding(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // 标题：宋体，像一页纸的页眉，下面压一条细线
-            Column(Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(if (editing == null) R.string.add_ddl else R.string.edit_ddl),
-                    fontFamily = SerifFont,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 23.sp,
-                    lineHeight = 30.sp,
-                    letterSpacing = 0.6.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(10.dp))
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-            }
+            // 标题：宋体，像一页纸的页眉
+            Text(
+                stringResource(if (editing == null) R.string.add_ddl else R.string.edit_ddl),
+                fontFamily = SerifFont,
+                fontWeight = FontWeight.Medium,
+                fontSize = 23.sp,
+                lineHeight = 30.sp,
+                letterSpacing = 0.6.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
             OutlinedTextField(
                 value = title, onValueChange = { title = it },
                 label = {
@@ -225,17 +218,8 @@ fun DdlEditorSheet(
                     fontSize = 14.sp,
                 ),
             )
-            // 小标题：字距拉开的小号标签 + 一条收尾细线（章节感）
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel(stringResource(R.string.editor_leads_title))
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
-                        .height(1.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant),
-                )
-            }
+            // 小标题：字距拉开的小号标签
+            SectionLabel(stringResource(R.string.editor_leads_title))
             // 9 个选项排成 3×3 的等宽格子：内容宽度的流式换行会排出 5+4 的锯齿，
             // 而且行间没有间距，挤在一起。三列刚好整除，每格等宽、列列对齐。
             FlowRow(
@@ -314,7 +298,17 @@ fun DdlEditorSheet(
                     )
                 }
                 if (editing != null) {
-                    TextButton(onClick = { onToggleDone(editing) }, modifier = Modifier.weight(1.2f)) {
+                    // 两个次按钮沿用保存的胶囊材质：已完成用同色纸面，删除换红底白字
+                    Button(
+                        onClick = { onToggleDone(editing) },
+                        modifier = Modifier.weight(1.2f).height(46.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                    ) {
                         Text(
                             stringResource(
                                 if (editing.isDone) R.string.editor_mark_not_done
@@ -322,16 +316,27 @@ fun DdlEditorSheet(
                             ),
                             fontFamily = UiFont,
                             fontSize = 12.5.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.3.sp,
+                            maxLines = 1,
                         )
                     }
-                    TextButton(onClick = { onDelete(editing) }, modifier = Modifier.weight(1f)) {
-                        // I1 线描垃圾桶（R47 定款）：图标+删除红字横排，tint 走主题 error 色
+                    Button(
+                        onClick = { onDelete(editing) },
+                        modifier = Modifier.weight(1.2f).height(46.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DangerRed,
+                            contentColor = Color.White,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                    ) {
+                        // I1 线描垃圾桶（R47 定款）：图标与文字都是纯白
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_del),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = Color.White,
                                 modifier = Modifier.size(14.dp),
                             )
                             Spacer(Modifier.width(4.dp))
@@ -339,7 +344,9 @@ fun DdlEditorSheet(
                                 stringResource(R.string.btn_delete),
                                 fontFamily = UiFont,
                                 fontSize = 12.5.sp,
-                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.3.sp,
+                                maxLines = 1,
                             )
                         }
                     }
