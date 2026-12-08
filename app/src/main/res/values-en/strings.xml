@@ -39,6 +39,8 @@
     <string name="settings_version">Version</string>
     <string name="settings_license">Fonts &amp; licenses</string>
     <string name="settings_license_value">Source Han Serif · Timeless</string>
+    <string name="settings_repo">Repository</string>
+    <string name="settings_repo_value">github.com/PenicillinC3/DDL-List</string>
     <string name="statistics_title">Completion stats</string>
     <string name="statistics_tab_week">Week</string>
     <string name="statistics_tab_month">Month</string>

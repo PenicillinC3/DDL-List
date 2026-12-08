@@ -93,6 +93,30 @@ private fun serifStyle(
     letterSpacing = spacing.sp,
 )
 
+/** 同一套字号/行高，只把字族整体换成等宽组合（Cascadia Mono + 思源黑体）。
+ *  日期与时间选择器是 M3 组件、字族由 Typography 决定，只能在局部套这一份覆盖。 */
+@Composable
+fun monoTypography(): Typography = ddlTypography().let { b ->
+    fun TextStyle.mono() = copy(fontFamily = MonoFont)
+    b.copy(
+        displayLarge = b.displayLarge.mono(),
+        displayMedium = b.displayMedium.mono(),
+        displaySmall = b.displaySmall.mono(),
+        headlineLarge = b.headlineLarge.mono(),
+        headlineMedium = b.headlineMedium.mono(),
+        headlineSmall = b.headlineSmall.mono(),
+        titleLarge = b.titleLarge.mono(),
+        titleMedium = b.titleMedium.mono(),
+        titleSmall = b.titleSmall.mono(),
+        bodyLarge = b.bodyLarge.mono(),
+        bodyMedium = b.bodyMedium.mono(),
+        bodySmall = b.bodySmall.mono(),
+        labelLarge = b.labelLarge.mono(),
+        labelMedium = b.labelMedium.mono(),
+        labelSmall = b.labelSmall.mono(),
+    )
+}
+
 /** 全局基线：正文界面字，标题衬线字。字体档位切换时整体重建。 */
 @Composable
 fun ddlTypography(): Typography {

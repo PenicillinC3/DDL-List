@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -41,6 +43,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,8 +80,9 @@ import com.gammac3.ddlapp.notify.CandidateLeads
 import com.gammac3.ddlapp.notify.LeadLabels
 import com.gammac3.ddlapp.ui.theme.DdlAppTheme
 import com.gammac3.ddlapp.ui.theme.FieldShape
-import com.gammac3.ddlapp.ui.theme.FigureFont
+import com.gammac3.ddlapp.ui.theme.MonoFont
 import com.gammac3.ddlapp.ui.theme.UiFont
+import com.gammac3.ddlapp.ui.theme.monoTypography
 import com.gammac3.ddlapp.ui.theme.SectionLabel
 import com.gammac3.ddlapp.ui.theme.SerifFont
 import com.gammac3.ddlapp.ui.theme.StampChip
@@ -317,6 +321,7 @@ private fun CaptureCard(
                         Text(
                             stringResource(R.string.capture_card_title),
                             fontFamily = SerifFont,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 18.5.sp,
                             lineHeight = 25.sp,
                             letterSpacing = 0.5.sp,
@@ -375,7 +380,13 @@ private fun CaptureCard(
                         duplicateWarning = false
                         saveFailed = false
                     },
-                    label = { Text(stringResource(R.string.editor_title_required)) },
+                    label = {
+                        Text(
+                            stringResource(R.string.editor_title_required),
+                            fontFamily = SerifFont,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester),
@@ -384,6 +395,7 @@ private fun CaptureCard(
                     colors = fieldColors,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = SerifFont,
+                        fontWeight = FontWeight.Medium,
                         fontSize = 16.5.sp,
                         letterSpacing = 0.2.sp,
                     ),
@@ -409,8 +421,9 @@ private fun CaptureCard(
                             singleLine = true,
                             shape = FieldShape,
                             colors = fieldColors,
+                            // 日期/时间读数用等宽组合：数字 Cascadia Mono，中文思源黑体
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = FigureFont,
+                                fontFamily = MonoFont,
                                 fontSize = 15.sp,
                             ),
                         )
@@ -432,8 +445,9 @@ private fun CaptureCard(
                             singleLine = true,
                             shape = FieldShape,
                             colors = fieldColors,
+                            // 日期/时间读数用等宽组合：数字 Cascadia Mono，中文思源黑体
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = FigureFont,
+                                fontFamily = MonoFont,
                                 fontSize = 15.sp,
                             ),
                         )
@@ -471,13 +485,18 @@ private fun CaptureCard(
                             .background(MaterialTheme.colorScheme.outlineVariant),
                     )
                 }
+                // 9 个选项排成 3×3 的等宽格子：内容宽度的流式换行会排出 5+4 的锯齿，
+                // 而且行间没有间距，挤在一起。三列刚好整除，每格等宽、列列对齐。
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    maxItemsInEachRow = 3,
                 ) {
                     StampChip(
                         text = stringResource(R.string.pill_muted),
                         selected = muted,
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             muted = !muted
                             if (muted) leads = ArrayList()
@@ -488,6 +507,7 @@ private fun CaptureCard(
                         StampChip(
                             text = LeadLabels.text(context, lead),
                             selected = selected,
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 leads = ArrayList(
                                     if (selected) leads - lead else leads + lead,
@@ -558,7 +578,17 @@ private fun CaptureCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+                    // 次按钮与主按钮同高同形：只留一圈细线轮廓，不填色
+                    OutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                    ) {
                         Text(
                             stringResource(R.string.btn_cancel),
                             fontFamily = UiFont,
@@ -566,17 +596,20 @@ private fun CaptureCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    // 与编辑面板的保存按钮同一套材质：暖灰纸面胶囊、无描边；
+                    // 禁用态只是把纸面调淡、字转灰，不画边框。
                     Button(
                         enabled = canSave,
                         onClick = { save(forceDuplicate = false) },
-                        modifier = Modifier.weight(2f),
-                        shape = RoundedCornerShape(3.dp),
+                        modifier = Modifier.weight(2f).height(46.dp),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.inverseSurface,
-                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
                     ) {
                         Text(
                             stringResource(R.string.capture_btn_add),
@@ -604,26 +637,29 @@ private fun CaptureCard(
             initialSelectedDateMillis = z.toLocalDate()
                 .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         )
-        DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { picked ->
-                        val newDate = Instant.ofEpochMilli(picked)
-                            .atZone(ZoneOffset.UTC).toLocalDate()
-                        deadlineMillis = newDate.atTime(z.hour, z.minute)
-                            .atZone(zone).toInstant().toEpochMilli()
+        // 选择器是 M3 组件，字族由 Typography 决定：局部换成等宽组合
+        MaterialTheme(typography = monoTypography()) {
+            DatePickerDialog(
+                onDismissRequest = { showDate = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pickerState.selectedDateMillis?.let { picked ->
+                            val newDate = Instant.ofEpochMilli(picked)
+                                .atZone(ZoneOffset.UTC).toLocalDate()
+                            deadlineMillis = newDate.atTime(z.hour, z.minute)
+                                .atZone(zone).toInstant().toEpochMilli()
+                        }
+                        showDate = false
+                    }) { Text(stringResource(R.string.btn_ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDate = false }) {
+                        Text(stringResource(R.string.btn_cancel))
                     }
-                    showDate = false
-                }) { Text(stringResource(R.string.btn_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDate = false }) {
-                    Text(stringResource(R.string.btn_cancel))
-                }
-            },
-        ) {
-            DatePicker(state = pickerState)
+                },
+            ) {
+                DatePicker(state = pickerState)
+            }
         }
     }
     if (showTime) {
@@ -632,24 +668,26 @@ private fun CaptureCard(
             initialMinute = z.minute,
             is24Hour = true,
         )
-        AlertDialog(
-            onDismissRequest = { showTime = false },
-            title = { Text(stringResource(R.string.editor_pick_time)) },
-            text = { TimePicker(state = timeState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deadlineMillis = z.withHour(timeState.hour)
-                        .withMinute(timeState.minute)
-                        .toInstant().toEpochMilli()
-                    showTime = false
-                }) { Text(stringResource(R.string.btn_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTime = false }) {
-                    Text(stringResource(R.string.btn_cancel))
-                }
-            },
-        )
+        MaterialTheme(typography = monoTypography()) {
+            AlertDialog(
+                onDismissRequest = { showTime = false },
+                title = { Text(stringResource(R.string.editor_pick_time)) },
+                text = { TimePicker(state = timeState) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deadlineMillis = z.withHour(timeState.hour)
+                            .withMinute(timeState.minute)
+                            .toInstant().toEpochMilli()
+                        showTime = false
+                    }) { Text(stringResource(R.string.btn_ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showTime = false }) {
+                        Text(stringResource(R.string.btn_cancel))
+                    }
+                },
+            )
+        }
     }
 }
 
