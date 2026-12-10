@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -36,15 +37,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
@@ -98,11 +103,36 @@ fun DdlStatisticsScreen(viewModel: DdlListViewModel, onBack: () -> Unit) {
     ) { padding ->
         // 横向留白不放在外层：页签自己缩进 20dp，动画视口占满整宽，
         // 页内再留 20dp 内容边 + 10dp 阴影边——这样整页平移的裁剪不会削掉卡片投影。
+        // 左右滑动切档：本年热力图自带横向滚动，落在它上面的拖动由子级先消费；
+        // 其余区域一律判为切档——向左下一档、向右上一档，本周再向右退回首页。
+        val latestOnBack by rememberUpdatedState(onBack)
+        val switchThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+        var dragAccum by remember { mutableFloatStateOf(0f) }
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .pointerInput(periodIndex) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragAccum = 0f },
+                        onHorizontalDrag = { change, dragAmount ->
+                            dragAccum += dragAmount
+                            change.consume()
+                        },
+                        onDragEnd = {
+                            val total = dragAccum
+                            dragAccum = 0f
+                            when {
+                                total <= -switchThreshold ->
+                                    if (periodIndex < StatsPeriod.entries.lastIndex) periodIndex++
+                                total >= switchThreshold ->
+                                    if (periodIndex > 0) periodIndex-- else latestOnBack()
+                            }
+                        },
+                        onDragCancel = { dragAccum = 0f },
+                    )
+                }
                 .padding(top = 16.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
