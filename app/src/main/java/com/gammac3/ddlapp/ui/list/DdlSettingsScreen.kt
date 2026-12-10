@@ -681,10 +681,13 @@ private fun FontStyleRow(first: Boolean, last: Boolean) {
     var open by remember { mutableStateOf(false) }
     Box {
         SettingsItem(first = first, last = last, onClick = { open = true }) {
+            // 与其它设置行同一套行高与内边距：高度取 48dp 下限、无额外纵向内边距，
+            // 两张卡的高度与文字位置才对齐（此前的 12dp 纵向内边距让它高出约 11dp）。
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .heightIn(min = SettingsRowHeight)
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
