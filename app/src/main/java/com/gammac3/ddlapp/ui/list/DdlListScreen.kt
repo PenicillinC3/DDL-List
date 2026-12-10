@@ -355,6 +355,10 @@ fun DdlListScreen(
                             }
                         }
                     } else {
+                        // 首个分组头贴着页签块（2dp），其余分组头与上一组拉开距离（12dp）
+                        val firstGroup = groupOrder.firstOrNull { g ->
+                            grouped[g].orEmpty().isNotEmpty() || tombsByGroup[g].orEmpty().isNotEmpty()
+                        }
                         groupOrder.forEach { group ->
                             val rows = grouped[group].orEmpty()
                             val tombs = tombsByGroup[group].orEmpty()
@@ -365,7 +369,10 @@ fun DdlListScreen(
                                         .clickable(enabled = group == DdlGroup.DONE) {
                                             doneExpanded = !doneExpanded
                                         }
-                                        .padding(top = 2.dp, bottom = 4.dp),
+                                        .padding(
+                                            top = if (group == firstGroup) 2.dp else 12.dp,
+                                            bottom = 6.dp,
+                                        ),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (group == DdlGroup.OVERDUE) {
