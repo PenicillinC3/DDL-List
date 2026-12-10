@@ -76,6 +76,7 @@ import com.gammac3.ddlapp.ui.theme.AppPrefs
 import com.gammac3.ddlapp.ui.theme.FontMode
 import com.gammac3.ddlapp.ui.theme.LocalThemeSweep
 import com.gammac3.ddlapp.ui.theme.ThemeMode
+import com.gammac3.ddlapp.ui.theme.PaperChevron
 import com.gammac3.ddlapp.ui.theme.SansFont
 import com.gammac3.ddlapp.ui.theme.homeListCanvasColor
 import com.gammac3.ddlapp.ui.theme.homeListCardColor
@@ -551,14 +552,12 @@ private fun StaticRow(
     }
 }
 
-/** 18sp 的 › 比旁边的 14sp 标题大，行盒居中后基线落低，光学上提 1dp 对齐（与预览一致）。 */
+/** 行尾箭头：路径绘制，盒内居中，不依赖字体度量。 */
 @Composable
 private fun Chevron() {
-    Text(
-        "›",
-        fontSize = 18.sp,
+    PaperChevron(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.offset(y = (-1).dp),
+        size = 16.dp,
     )
 }
 

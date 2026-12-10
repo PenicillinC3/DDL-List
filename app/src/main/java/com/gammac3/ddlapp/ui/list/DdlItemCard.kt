@@ -2,7 +2,6 @@ package com.gammac3.ddlapp.ui.list
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,10 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -58,6 +53,7 @@ import com.gammac3.ddlapp.ui.Format
 import com.gammac3.ddlapp.ui.theme.BellMuted
 import com.gammac3.ddlapp.ui.theme.BellSolid
 import com.gammac3.ddlapp.ui.theme.MonoFont
+import com.gammac3.ddlapp.ui.theme.PaperChevron
 import com.gammac3.ddlapp.ui.theme.paperCardColor
 import com.gammac3.ddlapp.ui.theme.UiFont
 import com.gammac3.ddlapp.ui.theme.SerifFont
@@ -194,31 +190,6 @@ fun DdlItemCard(
     }
 }
 
-/** 通栏顺延条里是 14sp 的 › 对 12.5sp 的文字。旁边是纯中文「顺延」，字面重心比
- *  「今天 22:59」里的数字更高，实测未上提时偏低 2.3dp，故比小胶囊那档提得更多。 */
-private val ChevronOpticalOffsetLg = (-2.3).dp
-
-/** 提醒胶囊右侧的小箭头：用路径画在固定尺寸的盒子里，行内垂直居中不依赖字体度量。
- *  墨迹约 4dp 高、1.1dp 细笔画，视觉重量与 10.5sp 的等宽小字相当，不抢文字的份量。 */
-@Composable
-private fun PillChevron(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(10.dp)) {
-        val stroke = 1.1.dp.toPx()
-        val w = size.width
-        val h = size.height
-        val path = Path().apply {
-            moveTo(w * 0.38f, h * 0.30f)
-            lineTo(w * 0.64f, h * 0.5f)
-            lineTo(w * 0.38f, h * 0.70f)
-        }
-        drawPath(
-            path = path,
-            color = color,
-            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-    }
-}
-
 /** 逾期一键顺延：整行通栏的胶囊按钮条（与提醒胶囊同料 —— surfaceVariant 底、无描边、等宽小字），
  *  文字居中；视觉 32dp 高，点击区由外层 44dp 的透明 Box 承担，保住 44dp 防误触。
  *  按压微缩走 R48 的 pressed 反馈语汇（无 ripple）。菜单目标：今晚/明天 23:59、
@@ -281,14 +252,11 @@ private fun PostponeChip(
                 fontSize = 12.5.sp,
                 color = foreground,
             )
-            Text(
-                text = "›",
-                fontSize = 14.sp,
-                lineHeight = 12.5.sp,
+            // 下移 1dp：12.5sp 文字的墨迹中心比行盒中心低约 1dp，箭头按墨迹中线对齐
+            PaperChevron(
                 color = foreground.copy(alpha = 0.7f),
-                modifier = Modifier
-                    .padding(start = 2.dp)
-                    .offset(y = ChevronOpticalOffsetLg),
+                size = 12.dp,
+                modifier = Modifier.padding(start = 2.dp).offset(y = 1.dp),
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -377,8 +345,10 @@ private fun ReminderPill(
             if (more) {
                 // 文字墨迹中心比行盒中心低约 1dp（10.5sp 等宽字的上升/下降不对称），
                 // 箭头按行盒居中会显得偏高，这里下移 1dp 落到文字的视觉中线上。
-                PillChevron(
+                PaperChevron(
                     color = foreground.copy(alpha = 0.82f),
+                    size = 10.dp,
+                    strokeWidth = 1.1.dp,
                     modifier = Modifier.padding(start = 3.dp).offset(y = 1.dp),
                 )
             }
