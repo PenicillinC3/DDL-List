@@ -198,18 +198,18 @@ fun DdlItemCard(
  *  「今天 22:59」里的数字更高，实测未上提时偏低 2.3dp，故比小胶囊那档提得更多。 */
 private val ChevronOpticalOffsetLg = (-2.3).dp
 
-/** 提醒胶囊右侧的小箭头：用路径画在固定尺寸的盒子里，行内垂直居中不依赖字体度量；
- *  笔画 1.4dp 圆头，配 0.9 透明度，比文字弱一档但一眼可见。 */
+/** 提醒胶囊右侧的小箭头：用路径画在固定尺寸的盒子里，行内垂直居中不依赖字体度量。
+ *  墨迹约 4dp 高、1.1dp 细笔画，视觉重量与 10.5sp 的等宽小字相当，不抢文字的份量。 */
 @Composable
 private fun PillChevron(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.size(10.dp)) {
-        val stroke = 1.4.dp.toPx()
+        val stroke = 1.1.dp.toPx()
         val w = size.width
         val h = size.height
         val path = Path().apply {
-            moveTo(w * 0.34f, h * 0.25f)
-            lineTo(w * 0.68f, h * 0.5f)
-            lineTo(w * 0.34f, h * 0.75f)
+            moveTo(w * 0.38f, h * 0.30f)
+            lineTo(w * 0.64f, h * 0.5f)
+            lineTo(w * 0.38f, h * 0.70f)
         }
         drawPath(
             path = path,
@@ -376,8 +376,8 @@ private fun ReminderPill(
             )
             if (more) {
                 PillChevron(
-                    color = foreground.copy(alpha = 0.9f),
-                    modifier = Modifier.padding(start = 2.dp),
+                    color = foreground.copy(alpha = 0.82f),
+                    modifier = Modifier.padding(start = 3.dp),
                 )
             }
         }
