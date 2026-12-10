@@ -96,15 +96,20 @@ fun DdlStatisticsScreen(viewModel: DdlListViewModel, onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = { StatisticsTopBar(onBack) },
     ) { padding ->
+        // 横向留白不放在外层：页签自己缩进 20dp，动画视口占满整宽，
+        // 页内再留 20dp 内容边 + 10dp 阴影边——这样整页平移的裁剪不会削掉卡片投影。
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(top = 16.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            PeriodTabs(selected = period) { periodIndex = it.ordinal }
+            PeriodTabs(
+                selected = period,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) { periodIndex = it.ordinal }
 
             // 与首页筛选同一套整页平移：方向随档位顺序，240ms 同一条缓动
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -123,7 +128,10 @@ fun DdlStatisticsScreen(viewModel: DdlListViewModel, onBack: () -> Unit) {
                 label = "periodSlide",
             ) { pagePeriod ->
                 val periodData = remember(pagePeriod, stats, today) { stats.forPeriod(pagePeriod, today) }
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(
+                    Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     HeroCard(period = pagePeriod, data = periodData)
                     when (pagePeriod) {
                         StatsPeriod.WEEK -> TrailCard(
@@ -251,9 +259,13 @@ private fun StatisticsTopBar(onBack: () -> Unit) {
 
 /** 四档切换：不加外框，只把选中档做成压了亮纸与细边的胶囊。 */
 @Composable
-private fun PeriodTabs(selected: StatsPeriod, onSelect: (StatsPeriod) -> Unit) {
+private fun PeriodTabs(
+    selected: StatsPeriod,
+    modifier: Modifier = Modifier,
+    onSelect: (StatsPeriod) -> Unit,
+) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
