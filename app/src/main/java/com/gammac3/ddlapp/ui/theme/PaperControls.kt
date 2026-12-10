@@ -1,10 +1,12 @@
 package com.gammac3.ddlapp.ui.theme
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -16,8 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -74,6 +81,32 @@ fun StampChip(
             letterSpacing = 0.3.sp,
             color = if (selected) MaterialTheme.colorScheme.inverseOnSurface
             else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** 纸件里的小箭头「›」：路径绘制，盒内垂直居中，不依赖字体度量与光学偏移。
+ *  墨迹约占盒子 40% 高；笔画粗细按场景给（小胶囊 1.1dp、列表/设置行 1.4dp）。 */
+@Composable
+fun PaperChevron(
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 12.dp,
+    strokeWidth: Dp = 1.4.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val stroke = strokeWidth.toPx()
+        val w = this.size.width
+        val h = this.size.height
+        val path = Path().apply {
+            moveTo(w * 0.38f, h * 0.30f)
+            lineTo(w * 0.64f, h * 0.5f)
+            lineTo(w * 0.38f, h * 0.70f)
+        }
+        drawPath(
+            path = path,
+            color = color,
+            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 }
