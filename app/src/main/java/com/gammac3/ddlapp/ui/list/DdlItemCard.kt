@@ -2,6 +2,7 @@ package com.gammac3.ddlapp.ui.list
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -189,13 +194,30 @@ fun DdlItemCard(
     }
 }
 
-/** 「›」比相邻文字大 2.5sp，字体的上/下伸部等比放大，行盒居中后基线会落低约 1.5dp；
- *  按预览实测的墨迹重心光学上提，让它落在文字的视觉中线上（同为 13sp 的 › 共用）。 */
-private val ChevronOpticalOffset = (-1.5).dp
-
 /** 通栏顺延条里是 14sp 的 › 对 12.5sp 的文字。旁边是纯中文「顺延」，字面重心比
  *  「今天 22:59」里的数字更高，实测未上提时偏低 2.3dp，故比小胶囊那档提得更多。 */
 private val ChevronOpticalOffsetLg = (-2.3).dp
+
+/** 提醒胶囊右侧的小箭头：用路径画在固定尺寸的盒子里，行内垂直居中不依赖字体度量；
+ *  笔画 1.4dp 圆头，配 0.9 透明度，比文字弱一档但一眼可见。 */
+@Composable
+private fun PillChevron(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(10.dp)) {
+        val stroke = 1.4.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val path = Path().apply {
+            moveTo(w * 0.34f, h * 0.25f)
+            lineTo(w * 0.68f, h * 0.5f)
+            lineTo(w * 0.34f, h * 0.75f)
+        }
+        drawPath(
+            path = path,
+            color = color,
+            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+}
 
 /** 逾期一键顺延：整行通栏的胶囊按钮条（与提醒胶囊同料 —— surfaceVariant 底、无描边、等宽小字），
  *  文字居中；视觉 32dp 高，点击区由外层 44dp 的透明 Box 承担，保住 44dp 防误触。
@@ -353,14 +375,9 @@ private fun ReminderPill(
                 color = foreground,
             )
             if (more) {
-                Text(
-                    "›",
-                    fontSize = 13.sp,
-                    lineHeight = 10.5.sp,
-                    color = foreground.copy(alpha = 0.7f),
-                    modifier = Modifier
-                        .padding(start = 2.dp)
-                        .offset(y = ChevronOpticalOffset),
+                PillChevron(
+                    color = foreground.copy(alpha = 0.9f),
+                    modifier = Modifier.padding(start = 2.dp),
                 )
             }
         }
