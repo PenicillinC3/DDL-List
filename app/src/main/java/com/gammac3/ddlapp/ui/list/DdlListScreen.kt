@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -161,13 +162,6 @@ fun DdlListScreen(
     onOpenSettings: () -> Unit,
 ) {
     var showStatistics by rememberSaveable { mutableStateOf(false) }
-    if (showStatistics) {
-        DdlStatisticsScreen(
-            viewModel = viewModel,
-            onBack = { showStatistics = false },
-        )
-        return
-    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -232,6 +226,8 @@ fun DdlListScreen(
         }
     }
 
+    // 首页与完成统计叠放：统计页从右侧平移推入、向右滑出，首页保持在场（滚动位置与状态都不丢）
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         snackbarHost = { SnackbarHost(postponeSnacks) },
         // 画布色铺底：磨砂层取不到像素时也只会看到画布色，不会露出主题底色
@@ -574,6 +570,18 @@ fun DdlListScreen(
             }
         }
     }
+    // 统计页：从右侧推入 / 向右滑出，节奏与页签的整页平移一致
+    AnimatedVisibility(
+        visible = showStatistics,
+        enter = slideInHorizontally(tween(SlideMs, easing = SlideEase)) { it },
+        exit = slideOutHorizontally(tween(SlideMs, easing = SlideEase)) { it },
+    ) {
+        DdlStatisticsScreen(
+            viewModel = viewModel,
+            onBack = { showStatistics = false },
+        )
+    }
+    } // 首页与统计页的叠放容器
 
     CaptureSettingsSheet(
         open = captureSettingsOpen,
