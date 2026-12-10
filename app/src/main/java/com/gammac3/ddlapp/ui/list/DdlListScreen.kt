@@ -365,7 +365,7 @@ fun DdlListScreen(
                                         .clickable(enabled = group == DdlGroup.DONE) {
                                             doneExpanded = !doneExpanded
                                         }
-                                        .padding(top = 4.dp, bottom = 4.dp),
+                                        .padding(top = 2.dp, bottom = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (group == DdlGroup.OVERDUE) {
@@ -588,7 +588,7 @@ private fun Masthead(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
+                .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -685,7 +685,7 @@ private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
+                .padding(start = 20.dp, end = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             DdlFilter.entries.forEach { f ->
@@ -713,7 +713,7 @@ private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
                             indication = null,
                             onClick = { onSelect(f) },
                         )
-                        .padding(top = 10.dp, bottom = 11.dp),
+                        .padding(top = 9.dp, bottom = 10.dp),
                 )
             }
         }
