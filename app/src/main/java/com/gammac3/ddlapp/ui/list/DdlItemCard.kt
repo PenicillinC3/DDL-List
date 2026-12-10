@@ -375,9 +375,11 @@ private fun ReminderPill(
                 color = foreground,
             )
             if (more) {
+                // 文字墨迹中心比行盒中心低约 1dp（10.5sp 等宽字的上升/下降不对称），
+                // 箭头按行盒居中会显得偏高，这里下移 1dp 落到文字的视觉中线上。
                 PillChevron(
                     color = foreground.copy(alpha = 0.82f),
-                    modifier = Modifier.padding(start = 3.dp),
+                    modifier = Modifier.padding(start = 3.dp).offset(y = 1.dp),
                 )
             }
         }
