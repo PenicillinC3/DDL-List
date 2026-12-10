@@ -317,9 +317,14 @@ fun DdlListScreen(
                 LazyColumn(
                     Modifier.fillMaxSize().background(homeListCanvasColor()),
                     state = listStates.getValue(pageFilter),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight + headerBlockHeight + 6.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    // 页签块的占位项：把页签高度留进内容里，而不是加进 contentPadding——
+                    // 内边距在首帧后才量出来，一变就会和滚动量互相干扰；占位项只影响内容高度。
+                    item(key = "header_space", contentType = "header_space") {
+                        Spacer(Modifier.height(headerBlockHeight))
+                    }
                     if (pageRows.isEmpty() && pageTombs.isEmpty()) {
                         item(key = "empty") {
                             Column(
@@ -441,12 +446,13 @@ fun DdlListScreen(
             }
             // 横幅 + 页签：与卡片同层参与磨砂，但切档整页平移时保持不动（纵向随滚动位移）
             val activeList = listStates.getValue(state.filter)
+            // 滚动量直接取列表状态：第一个可见项是占位项（index 0）时就是它被滚走的高度。
+            // 不用 layoutInfo 的 offset 差值——那个口径受内容内边距影响，会把预留的页签高度
+            // 也算成滚动量，页签因此被误判为「已滚走」而整排消失。
             val headerScrolledPx by remember(activeList) {
                 derivedStateOf {
-                    val info = activeList.layoutInfo
-                    val first = info.visibleItemsInfo.firstOrNull() ?: return@derivedStateOf 0
-                    if (first.index == 0) {
-                        (info.beforeContentPadding - first.offset).coerceAtLeast(0)
+                    if (activeList.firstVisibleItemIndex == 0) {
+                        activeList.firstVisibleItemScrollOffset
                     } else {
                         Int.MAX_VALUE
                     }
