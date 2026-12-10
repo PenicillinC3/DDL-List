@@ -69,6 +69,9 @@ class ThemeSweep internal constructor() {
         private set
 
     private var running = false
+    // 连续切换时只记住最后一次请求：当前这轮扫完再接着播，不打断进行中的动画
+    private var pendingApply: (() -> Unit)? = null
+    private var pendingOrigin: Offset = Offset.Zero
     internal var origin by mutableStateOf(Offset.Zero)
         private set
 
@@ -79,32 +82,42 @@ class ThemeSweep internal constructor() {
 
     /**
      * 录一帧 → 执行 [apply]（改主题）→ 从点击位置以柔边圆扩散擦除旧帧。
-     * 录帧失败或上一次还没扫完时直接换肤，功能优先。
+     * 上一轮还没扫完时先把请求排队（只留最后一次），扫完再接着播——动画不会被下一次点击顶掉；
+     * 录帧失败时直接换肤，功能优先。
      */
     suspend fun run(origin: Offset, apply: () -> Unit) {
-        val gl = layer
-        if (running || gl == null) {
-            apply()
+        if (running) {
+            pendingOrigin = origin
+            pendingApply = apply
             return
         }
-        val snap = runCatching { gl.toImageBitmap() }.getOrNull()
-        if (snap == null) {
-            apply()
-            return
-        }
-        running = true
-        this.origin = origin
-        // 先把旧帧顶上去，再换主题：同一帧重组，不会有一瞬新主题裸露。
-        frame = snap
-        progress = 0f
-        apply()
-        try {
-            animate(0f, 1f, animationSpec = tween(ThemeSweepMs, easing = ThemeSweepEase)) { v, _ ->
-                progress = v
+        var nextOrigin = origin
+        var nextApply = apply
+        while (true) {
+            val snap = layer?.let { runCatching { it.toImageBitmap() }.getOrNull() }
+            if (snap == null) {
+                nextApply()
+                return
             }
-        } finally {
-            running = false
-            frame = null
+            running = true
+            this.origin = nextOrigin
+            // 先把旧帧顶上去，再换主题：同一帧重组，不会有一瞬新主题裸露。
+            frame = snap
+            progress = 0f
+            nextApply()
+            try {
+                animate(0f, 1f, animationSpec = tween(ThemeSweepMs, easing = ThemeSweepEase)) { v, _ ->
+                    progress = v
+                }
+            } finally {
+                running = false
+                frame = null
+            }
+            // 期间攒下的最后一次请求，接着播；没有就收工
+            val queued = pendingApply ?: return
+            nextOrigin = pendingOrigin
+            nextApply = queued
+            pendingApply = null
         }
     }
 }
