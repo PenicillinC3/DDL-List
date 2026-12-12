@@ -79,6 +79,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -153,6 +154,21 @@ private fun groupName(g: DdlGroup): String = when (g) {
     DdlGroup.LATER -> stringResource(R.string.group_later)
     DdlGroup.DONE -> stringResource(R.string.group_done)
 }
+
+/** 三个档位的滚动位置：[(index, offset) × 3] 存成一个 Int 列表，进出设置页后原样还原。 */
+private val ListStatesSaver = listSaver<Map<DdlFilter, LazyListState>, Int>(
+    save = { states ->
+        DdlFilter.entries.flatMap { f ->
+            val s = states.getValue(f)
+            listOf(s.firstVisibleItemIndex, s.firstVisibleItemScrollOffset)
+        }
+    },
+    restore = { flat ->
+        DdlFilter.entries.mapIndexed { i, f ->
+            f to LazyListState(flat[i * 2], flat[i * 2 + 1])
+        }.toMap()
+    },
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -257,13 +273,17 @@ fun DdlListScreen(
             // 悬浮头部（标题 + 横幅 + 页签）实测高度：列表顶部内边距与磨砂条高度都用它
             var headerPx by remember { mutableIntStateOf(0) }
             val headerHeight = with(density) { headerPx.toDp() }
-            // 悬浮头部块（横幅 + 页签）实测高度：列表顶部内边距要用
-            var headerBlockPx by remember { mutableIntStateOf(0) }
+            // 悬浮头部块（横幅 + 页签）实测高度：列表顶部内边距要用。
+            // 初值按页签行高估一个（约 38dp），避免首帧少留一截、随后被实测值顶下去的那次跳动。
+            var headerBlockPx by remember { mutableIntStateOf(with(density) { 38.dp.roundToPx() }) }
             val headerBlockHeight = with(density) { headerBlockPx.toDp() }
             // 列表整页水平平移：跟着页签顺序决定方向（往右切从右推入，往左切从左推入）。
             // 两页同时在场、都是不透明纸面，滑到中途首尾相接——不重影、不闪空。
-            // 每个档位各留一个 LazyListState：切走再切回时滚动位置还在
-            val listStates = remember { DdlFilter.entries.associateWith { LazyListState() } }
+            // 每个档位各留一个 LazyListState：切档、进出设置页都保住滚动位置
+            // （rememberSaveable + 下面的 Saver：主页被设置页顶掉后回来不会跳回顶部、页签不会重播一遍）
+            val listStates = rememberSaveable(saver = ListStatesSaver) {
+                DdlFilter.entries.associateWith { LazyListState() }
+            }
             // 印章「已盖」记录也按档位提到页面外：整页平移会重建页面组合，
             // 不提出去的话每次切换印章都会重新盖一遍。
             val stampedByFilter = remember { mutableStateMapOf<DdlFilter, Int>() }

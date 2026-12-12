@@ -325,12 +325,14 @@ fun DdlSettingsScreen(
                                 stringResource(R.string.settings_dark_mode),
                                 fontFamily = SansFont,
                                 fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 darkModeSubtitle(),
                                 fontFamily = SansFont,
                                 fontSize = 10.5.sp,
+                                lineHeight = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 2.dp),
                             )
@@ -492,6 +494,7 @@ private fun SettingsRow(
                 title,
                 fontFamily = SansFont,
                 fontSize = 14.sp,
+                lineHeight = 18.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -539,6 +542,7 @@ private fun StaticRow(
                 title,
                 fontFamily = SansFont,
                 fontSize = 14.sp,
+                lineHeight = 18.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -701,12 +705,14 @@ private fun FontStyleRow(first: Boolean, last: Boolean) {
                         stringResource(R.string.settings_font_style),
                         fontFamily = SansFont,
                         fontSize = 14.sp,
+                        lineHeight = 18.sp,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         fontModeLabel(),
                         fontFamily = SansFont,
                         fontSize = 10.5.sp,
+                        lineHeight = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
                     )
