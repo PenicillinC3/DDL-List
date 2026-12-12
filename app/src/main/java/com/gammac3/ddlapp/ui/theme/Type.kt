@@ -49,18 +49,19 @@ val TitleFont: FontFamily
     @Composable get() = SerifFont
 
 /**
- * 随包黑体：思源黑体（OFL，400/700 子集，assets/fonts/sans_*.otf）。
- * 固定字面、不跟随「字体样式」偏好；用于设置页与统计页等「版式页」。
+ * 版式页黑体：默认思源黑体（OFL，400/700 子集，assets/fonts/sans_*.otf）；
+ * 「字体样式」选系统时整体回退系统无衬线，与其余字面一致。
  */
 val SansFont: FontFamily
     @Composable get() {
         val assets = LocalContext.current.applicationContext.assets
-        return remember(assets) {
+        val bundled = remember(assets) {
             FontFamily(
                 Font("fonts/sans_400.otf", assets, FontWeight.W400),
                 Font("fonts/sans_700.otf", assets, FontWeight.W700),
             )
         }
+        return if (LocalFontMode.current == FontMode.SANS) FontFamily.SansSerif else bundled
     }
 
 /** 倒计时：数字按 tnum 等宽（调用处已开 fontFeatureSettings）。 */
@@ -73,8 +74,9 @@ private val MonoFamily = FontFamily(
     monoFont(FontWeight.W700, faceWeight = 700),
 )
 
+/** 「字体样式」选系统时，等宽组合也回退系统无衬线，不再混入随包字体。 */
 val MonoFont: FontFamily
-    get() = MonoFamily
+    @Composable get() = if (LocalFontMode.current == FontMode.SANS) FontFamily.SansSerif else MonoFamily
 
 /** 日期/期限：衬线数字 + 思源宋体。 */
 val FigureFont: FontFamily
@@ -96,25 +98,29 @@ private fun serifStyle(
 /** 同一套字号/行高，只把字族整体换成等宽组合（Cascadia Mono + 思源黑体）。
  *  日期与时间选择器是 M3 组件、字族由 Typography 决定，只能在局部套这一份覆盖。 */
 @Composable
-fun monoTypography(): Typography = ddlTypography().let { b ->
-    fun TextStyle.mono() = copy(fontFamily = MonoFont)
-    b.copy(
-        displayLarge = b.displayLarge.mono(),
-        displayMedium = b.displayMedium.mono(),
-        displaySmall = b.displaySmall.mono(),
-        headlineLarge = b.headlineLarge.mono(),
-        headlineMedium = b.headlineMedium.mono(),
-        headlineSmall = b.headlineSmall.mono(),
-        titleLarge = b.titleLarge.mono(),
-        titleMedium = b.titleMedium.mono(),
-        titleSmall = b.titleSmall.mono(),
-        bodyLarge = b.bodyLarge.mono(),
-        bodyMedium = b.bodyMedium.mono(),
-        bodySmall = b.bodySmall.mono(),
-        labelLarge = b.labelLarge.mono(),
-        labelMedium = b.labelMedium.mono(),
-        labelSmall = b.labelSmall.mono(),
-    )
+fun monoTypography(): Typography {
+    // 先把字族取出来：MonoFont 是 @Composable 的，不能在下面的局部函数里调用
+    val mono = MonoFont
+    return ddlTypography().let { b ->
+        fun TextStyle.mono() = copy(fontFamily = mono)
+        b.copy(
+            displayLarge = b.displayLarge.mono(),
+            displayMedium = b.displayMedium.mono(),
+            displaySmall = b.displaySmall.mono(),
+            headlineLarge = b.headlineLarge.mono(),
+            headlineMedium = b.headlineMedium.mono(),
+            headlineSmall = b.headlineSmall.mono(),
+            titleLarge = b.titleLarge.mono(),
+            titleMedium = b.titleMedium.mono(),
+            titleSmall = b.titleSmall.mono(),
+            bodyLarge = b.bodyLarge.mono(),
+            bodyMedium = b.bodyMedium.mono(),
+            bodySmall = b.bodySmall.mono(),
+            labelLarge = b.labelLarge.mono(),
+            labelMedium = b.labelMedium.mono(),
+            labelSmall = b.labelSmall.mono(),
+        )
+    }
 }
 
 /** 全局基线：正文界面字，标题衬线字。字体档位切换时整体重建。 */

@@ -33,9 +33,12 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 // 换肤动效：从点击处扩散的柔边圆形揭幕（A 版）。
 // 切主题前把当前整页录进一个 GraphicsLayer 并截成位图；旧帧盖在最上层，
@@ -77,6 +80,8 @@ class ThemeSweep internal constructor(private val scope: CoroutineScope) {
         private set
 
     private var job: Job? = null
+    // 抓帧串行化：连点时多个协程同时 toImageBitmap / 合成会互相踩，轻则黑帧重则崩
+    private val captureLock = Mutex()
 
     /** 把当前组合的 layer 绑上来；重组换了新 layer 也会跟着更新。 */
     internal fun bind(bindLayer: () -> GraphicsLayer) {
@@ -91,33 +96,45 @@ class ThemeSweep internal constructor(private val scope: CoroutineScope) {
     fun start(origin: Offset, apply: () -> Unit) {
         val previousJob = job
         job = scope.launch {
-            // 先把上一轮的状态读出来（取消会让它的 finally 清帧），再停掉它的动画
-            val previous = frame
-            val previousProgress = progress
-            val previousOrigin = this@ThemeSweep.origin
-            previousJob?.cancel()
-            val content = layer?.let { runCatching { it.toImageBitmap() }.getOrNull() }
-            if (content == null) {
-                apply()
-                return@launch
-            }
-            // 把进行中的涟漪画进新帧：新扩散从「现在看到的样子」开始，旧涟漪就地定格
-            val baked = if (previous != null) {
-                compositeFrame(content, previous, previousProgress, previousOrigin)
-            } else {
-                content
-            }
-            frame = baked
-            progress = 0f
-            this@ThemeSweep.origin = origin
-            apply()
+            var applied = false
+            var baked: ImageBitmap? = null
             try {
-                animate(0f, 1f, animationSpec = tween(ThemeSweepMs, easing = ThemeSweepEase)) { v, _ ->
-                    progress = v
+                // 抓帧与合成串行执行；连点时后一击等前一击抓完再接手
+                val captured = captureLock.withLock {
+                    // 先把上一轮的状态读出来（取消会让它的 finally 清帧），再停掉它的动画
+                    val previous = frame
+                    val previousProgress = progress
+                    val previousOrigin = this@ThemeSweep.origin
+                    previousJob?.cancel()
+                    val content = layer?.let { runCatching { it.toImageBitmap() }.getOrNull() }
+                    when {
+                        content == null || content.width <= 0 || content.height <= 0 -> null
+                        previous != null && previous.width == content.width &&
+                            previous.height == content.height ->
+                            compositeFrame(content, previous, previousProgress, previousOrigin)
+                        else -> content
+                    }
                 }
+                if (captured != null) {
+                    baked = captured
+                    frame = captured
+                    progress = 0f
+                    this@ThemeSweep.origin = origin
+                }
+                apply()
+                applied = true
+                if (captured != null) {
+                    animate(0f, 1f, animationSpec = tween(ThemeSweepMs, easing = ThemeSweepEase)) { v, _ ->
+                        progress = v
+                    }
+                }
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                // 抓帧/绘制出任何意外都退回直接换肤，绝不让换肤把应用带崩
+                if (!applied) runCatching { apply() }
             } finally {
                 // 只在帧还是自己这帧时才清：被下一击顶替后不要误清新帧
-                if (frame === baked) frame = null
+                if (baked != null && frame === baked) frame = null
             }
         }
     }

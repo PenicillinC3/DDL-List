@@ -70,7 +70,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -273,10 +272,6 @@ fun DdlListScreen(
             // 悬浮头部（标题 + 横幅 + 页签）实测高度：列表顶部内边距与磨砂条高度都用它
             var headerPx by remember { mutableIntStateOf(0) }
             val headerHeight = with(density) { headerPx.toDp() }
-            // 悬浮头部块（横幅 + 页签）实测高度：列表顶部内边距要用。
-            // 初值按页签行高估一个（约 38dp），避免首帧少留一截、随后被实测值顶下去的那次跳动。
-            var headerBlockPx by remember { mutableIntStateOf(with(density) { 38.dp.roundToPx() }) }
-            val headerBlockHeight = with(density) { headerBlockPx.toDp() }
             // 列表整页水平平移：跟着页签顺序决定方向（往右切从右推入，往左切从左推入）。
             // 两页同时在场、都是不透明纸面，滑到中途首尾相接——不重影、不闪空。
             // 每个档位各留一个 LazyListState：切档、进出设置页都保住滚动位置
@@ -333,14 +328,9 @@ fun DdlListScreen(
                 LazyColumn(
                     Modifier.fillMaxSize().background(homeListCanvasColor()),
                     state = listStates.getValue(pageFilter),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight + 6.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    // 页签块的占位项：把页签高度留进内容里，而不是加进 contentPadding——
-                    // 内边距在首帧后才量出来，一变就会和滚动量互相干扰；占位项只影响内容高度。
-                    item(key = "header_space", contentType = "header_space") {
-                        Spacer(Modifier.height(headerBlockHeight))
-                    }
                     if (pageRows.isEmpty() && pageTombs.isEmpty()) {
                         item(key = "empty") {
                             Column(
@@ -467,92 +457,6 @@ fun DdlListScreen(
                 }
             }
             }
-            // 横幅 + 页签：与卡片同层参与磨砂，但切档整页平移时保持不动（纵向随滚动位移）
-            val activeList = listStates.getValue(state.filter)
-            // 滚动量直接取列表状态：第一个可见项是占位项（index 0）时就是它被滚走的高度。
-            // 不用 layoutInfo 的 offset 差值——那个口径受内容内边距影响，会把预留的页签高度
-            // 也算成滚动量，页签因此被误判为「已滚走」而整排消失。
-            val headerScrolledPx by remember(activeList) {
-                derivedStateOf {
-                    if (activeList.firstVisibleItemIndex == 0) {
-                        activeList.firstVisibleItemScrollOffset
-                    } else {
-                        Int.MAX_VALUE
-                    }
-                }
-            }
-            Column(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .padding(top = headerHeight)
-                    .graphicsLayer {
-                        // 位移上限 = 顶栏高 + 自身高：要能整块滑进磨砂带并继续滑出屏幕。
-                        // 只滑自身高的话，停下来的位置正好压在标题那一行——磨砂在带子下半段
-                        // 已经很弱，页签会与「DDL 清单」重叠。
-                        translationY = -headerScrolledPx
-                            .coerceAtMost(headerPx + headerBlockPx)
-                            .toFloat()
-                    }
-                    .onGloballyPositioned { headerBlockPx = it.size.height }
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                // 精确闹钟引导（Android 12+ 未授权）
-                if (!exactOk) {
-                    Notice(
-                        text = stringResource(R.string.banner_exact_alarm),
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                    Uri.parse("package:${context.packageName}"),
-                                )
-                            )
-                        },
-                    )
-                }
-                // 通知权限被拒绝提示（Android 13+）
-                if (notifDenied) {
-                    Notice(
-                        text = stringResource(R.string.banner_notifications),
-                        onClick = {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            )
-                        },
-                    )
-                }
-                // 电池优化豁免引导（准点保障）：厂商省电策略会压后台闹钟，加白名单显著减小延迟
-                if (!batteryWhitelisted && !batteryCardDismissed) {
-                    Notice(
-                        text = stringResource(R.string.banner_battery),
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                    Uri.parse("package:${context.packageName}"),
-                                )
-                            )
-                        },
-                        trailing = {
-                            TextButton(onClick = { batteryCardDismissed = true }) {
-                                Text(
-                                    stringResource(R.string.banner_not_now),
-                                    fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        },
-                    )
-                }
-                // 筛选：印刷式的文字页签 + 墨线下划线，不用胶囊
-                FilterTabs(
-                    selected = state.filter,
-                    onSelect = { viewModel.setFilter(it) },
-                )
-            }
             }
             FrostedHeader(
                 contentLayer = contentLayer,
@@ -567,7 +471,7 @@ fun DdlListScreen(
                     state.tombstones
                 },
             ) {
-                // 只有主标题固定在磨砂层里；横幅和页签与卡片同层，随列表滚动参与模糊
+                // 标题 + 横幅 + 页签整块固定在磨砂层里：列表从下面滚过，页签不再随滚动滑走
                 Column(Modifier.fillMaxWidth().onGloballyPositioned { headerPx = it.size.height }) {
                     Masthead(
                         modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
@@ -585,6 +489,66 @@ fun DdlListScreen(
                             }
                         },
                     )
+                    // 横幅与页签：与标题同一块，参与磨砂
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        // 精确闹钟引导（Android 12+ 未授权）
+                        if (!exactOk) {
+                            Notice(
+                                text = stringResource(R.string.banner_exact_alarm),
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )
+                                    )
+                                },
+                            )
+                        }
+                        // 通知权限被拒绝提示（Android 13+）
+                        if (notifDenied) {
+                            Notice(
+                                text = stringResource(R.string.banner_notifications),
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    )
+                                },
+                            )
+                        }
+                        // 电池优化豁免引导（准点保障）：厂商省电策略会压后台闹钟，加白名单显著减小延迟
+                        if (!batteryWhitelisted && !batteryCardDismissed) {
+                            Notice(
+                                text = stringResource(R.string.banner_battery),
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )
+                                    )
+                                },
+                                trailing = {
+                                    TextButton(onClick = { batteryCardDismissed = true }) {
+                                        Text(
+                                            stringResource(R.string.banner_not_now),
+                                            fontSize = 11.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                        // 筛选：印刷式的文字页签 + 墨线下划线，不用胶囊
+                        FilterTabs(
+                            selected = state.filter,
+                            onSelect = { viewModel.setFilter(it) },
+                        )
+                    }
                 }
             }
             }
