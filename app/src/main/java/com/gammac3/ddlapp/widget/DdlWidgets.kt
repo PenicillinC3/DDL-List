@@ -16,6 +16,8 @@ import com.gammac3.ddlapp.R
 import com.gammac3.ddlapp.data.DdlEntity
 import com.gammac3.ddlapp.model.DdlRow
 import com.gammac3.ddlapp.ui.Format
+import com.gammac3.ddlapp.ui.theme.AppPrefs
+import com.gammac3.ddlapp.ui.theme.FontMode
 import com.gammac3.ddlapp.ui.theme.ScriptTypeface
 import java.time.Instant
 import java.time.LocalDate
@@ -336,6 +338,8 @@ object DdlWidgets {
      */
     private fun styled(context: Context, text: String, semibold: Boolean): CharSequence {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return text
+        // 「字体样式」选系统：小组件也不挂随包字面，直接用系统默认字体
+        if (AppPrefs.fontMode.value == FontMode.SANS) return text
         val tf = ScriptTypeface.get(context, semibold)
         val ss = SpannableString(text)
         ss.setSpan(TypefaceSpan(tf), 0, text.length, 0)
