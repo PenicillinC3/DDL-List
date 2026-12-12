@@ -37,7 +37,6 @@ import com.gammac3.ddlapp.ui.theme.LocalThemeSweep
 import com.gammac3.ddlapp.ui.theme.ThemeMode
 import com.gammac3.ddlapp.ui.theme.ThemeSweep
 import com.gammac3.ddlapp.ui.theme.ThemeSweepHost
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -52,13 +51,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = applicationContext as DdlApplication
         setContent {
-            val sweep = remember { ThemeSweep() }
             val scope = rememberCoroutineScope()
+            val sweep = remember { ThemeSweep(scope) }
             DdlAppTheme {
-                // 设置页点深色模式时走这里：录旧帧、换主题、从点击位置扩散揭幕。
+                // 设置页点深色模式时走这里：录当前帧、立刻换主题、从点击位置扩散揭幕；
+                // 连续点击时每一击都从自己的落点重新扩散，上一轮涟漪定格进新帧。
                 val requestThemeWithSweep: (ThemeMode, Offset) -> Unit = { mode, origin ->
                     if (AppPrefs.themeMode.value != mode) {
-                        scope.launch { sweep.run(origin) { AppPrefs.setThemeMode(mode) } }
+                        sweep.start(origin) { AppPrefs.setThemeMode(mode) }
                     }
                 }
                 CompositionLocalProvider(LocalThemeSweep provides requestThemeWithSweep) {

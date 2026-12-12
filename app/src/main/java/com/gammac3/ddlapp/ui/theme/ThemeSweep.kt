@@ -1,5 +1,6 @@
 package com.gammac3.ddlapp.ui.theme
 
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
@@ -25,12 +26,16 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 // 换肤动效：从点击处扩散的柔边圆形揭幕（A 版）。
 // 切主题前把当前整页录进一个 GraphicsLayer 并截成位图；旧帧盖在最上层，
@@ -57,7 +62,7 @@ internal fun themeSweepRadius(width: Float, height: Float, origin: Offset, progr
  * [frame] 非空时 [ThemeSweepHost] 把它画在内容之上。
  */
 @Stable
-class ThemeSweep internal constructor() {
+class ThemeSweep internal constructor(private val scope: CoroutineScope) {
 
     internal var layer: GraphicsLayer? = null
         private set
@@ -68,12 +73,10 @@ class ThemeSweep internal constructor() {
     internal var progress by mutableFloatStateOf(0f)
         private set
 
-    private var running = false
-    // 连续切换时只记住最后一次请求：当前这轮扫完再接着播，不打断进行中的动画
-    private var pendingApply: (() -> Unit)? = null
-    private var pendingOrigin: Offset = Offset.Zero
     internal var origin by mutableStateOf(Offset.Zero)
         private set
+
+    private var job: Job? = null
 
     /** 把当前组合的 layer 绑上来；重组换了新 layer 也会跟着更新。 */
     internal fun bind(bindLayer: () -> GraphicsLayer) {
@@ -81,45 +84,59 @@ class ThemeSweep internal constructor() {
     }
 
     /**
-     * 录一帧 → 执行 [apply]（改主题）→ 从点击位置以柔边圆扩散擦除旧帧。
-     * 上一轮还没扫完时先把请求排队（只留最后一次），扫完再接着播——动画不会被下一次点击顶掉；
-     * 录帧失败时直接换肤，功能优先。
+     * 换肤：录当前内容 →（若涟漪还没扫完）把「此刻屏幕」合成成新帧 → 立刻换主题 →
+     * 从点击处扩散擦除。连续点击时每一击都从自己的落点重新扩散，上一轮涟漪定格进新帧，
+     * 画面不跳、请求也不会被吞。录帧失败时直接换肤，功能优先。
      */
-    suspend fun run(origin: Offset, apply: () -> Unit) {
-        if (running) {
-            pendingOrigin = origin
-            pendingApply = apply
-            return
-        }
-        var nextOrigin = origin
-        var nextApply = apply
-        while (true) {
-            val snap = layer?.let { runCatching { it.toImageBitmap() }.getOrNull() }
-            if (snap == null) {
-                nextApply()
-                return
+    fun start(origin: Offset, apply: () -> Unit) {
+        val previousJob = job
+        job = scope.launch {
+            // 先把上一轮的状态读出来（取消会让它的 finally 清帧），再停掉它的动画
+            val previous = frame
+            val previousProgress = progress
+            val previousOrigin = this@ThemeSweep.origin
+            previousJob?.cancel()
+            val content = layer?.let { runCatching { it.toImageBitmap() }.getOrNull() }
+            if (content == null) {
+                apply()
+                return@launch
             }
-            running = true
-            this.origin = nextOrigin
-            // 先把旧帧顶上去，再换主题：同一帧重组，不会有一瞬新主题裸露。
-            frame = snap
+            // 把进行中的涟漪画进新帧：新扩散从「现在看到的样子」开始，旧涟漪就地定格
+            val baked = if (previous != null) {
+                compositeFrame(content, previous, previousProgress, previousOrigin)
+            } else {
+                content
+            }
+            frame = baked
             progress = 0f
-            nextApply()
+            this@ThemeSweep.origin = origin
+            apply()
             try {
                 animate(0f, 1f, animationSpec = tween(ThemeSweepMs, easing = ThemeSweepEase)) { v, _ ->
                     progress = v
                 }
             } finally {
-                running = false
-                frame = null
+                // 只在帧还是自己这帧时才清：被下一击顶替后不要误清新帧
+                if (frame === baked) frame = null
             }
-            // 期间攒下的最后一次请求，接着播；没有就收工
-            val queued = pendingApply ?: return
-            nextOrigin = pendingOrigin
-            nextApply = queued
-            pendingApply = null
         }
     }
+}
+
+/** 把「内容 + 未扫完的涟漪」画成一张新位图，供下一次扩散从当前画面接着扫。 */
+private fun compositeFrame(
+    content: ImageBitmap,
+    frame: ImageBitmap,
+    eased: Float,
+    origin: Offset,
+): ImageBitmap {
+    val w = content.width
+    val h = content.height
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(out)
+    canvas.drawBitmap(content.asAndroidBitmap(), 0f, 0f, null)
+    drawSweepOnCanvas(canvas, w.toFloat(), h.toFloat(), frame, eased, origin)
+    return out.asImageBitmap()
 }
 
 /** 换肤触发入口；设置页通过它调，避免直接改偏好绕过动效。 */
@@ -153,8 +170,20 @@ fun ThemeSweepHost(sweep: ThemeSweep, content: @Composable () -> Unit) {
 }
 
 private fun DrawScope.drawSweep(frame: ImageBitmap, eased: Float, origin: Offset) {
-    val w = size.width
-    val h = size.height
+    drawIntoCanvas {
+        drawSweepOnCanvas(it.nativeCanvas, size.width, size.height, frame, eased, origin)
+    }
+}
+
+/** 柔边圆擦除的共用实现：Compose 画布与「合成新帧」的离屏位图都走这里。 */
+private fun drawSweepOnCanvas(
+    nc: android.graphics.Canvas,
+    w: Float,
+    h: Float,
+    frame: ImageBitmap,
+    eased: Float,
+    origin: Offset,
+) {
     if (w <= 0f || h <= 0f) return
 
     val cx = origin.x.coerceIn(0f, w)
@@ -165,20 +194,17 @@ private fun DrawScope.drawSweep(frame: ImageBitmap, eased: Float, origin: Offset
     val outer = (radius + soft).coerceAtLeast(1f)
 
     val bmp = frame.asAndroidBitmap()
-    drawIntoCanvas { canvas ->
-        val nc = canvas.nativeCanvas
-        val save = nc.saveLayer(0f, 0f, w, h, null)
-        nc.drawBitmap(bmp, null, RectF(0f, 0f, w, h), null)
-        val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                cx, cy, outer,
-                intArrayOf(0, 0, 0xFF000000.toInt(), 0xFF000000.toInt()),
-                floatArrayOf(0f, (inner / outer).coerceIn(0f, 1f), 1f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        }
-        nc.drawRect(0f, 0f, w, h, mask)
-        nc.restoreToCount(save)
+    val save = nc.saveLayer(0f, 0f, w, h, null)
+    nc.drawBitmap(bmp, null, RectF(0f, 0f, w, h), null)
+    val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = RadialGradient(
+            cx, cy, outer,
+            intArrayOf(0, 0, 0xFF000000.toInt(), 0xFF000000.toInt()),
+            floatArrayOf(0f, (inner / outer).coerceIn(0f, 1f), 1f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     }
+    nc.drawRect(0f, 0f, w, h, mask)
+    nc.restoreToCount(save)
 }
