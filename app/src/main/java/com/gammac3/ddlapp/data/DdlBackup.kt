@@ -111,11 +111,13 @@ object DdlBackup {
         return ImportResult(affected, skipped, 0)
     }
 
-    /** 覆盖导入：先按新 id 插入全部，再清旧行——中途失败最多「两份并存」，绝不只剩空库。 */
-    suspend fun importReplace(dao: DdlDao, parsed: List<DdlEntity>): ImportResult {
+    data class Replacement(val result: ImportResult, val removed: List<DdlEntity>)
+
+    /** 在 DAO 事务里先分配新 ID，再删除旧行，并把旧提醒的信息返回给调用方。 */
+    internal suspend fun importReplace(dao: DdlDao, parsed: List<DdlEntity>): Replacement {
         val old = dao.all()
         parsed.forEach { item -> dao.insert(item.copy(id = 0L)) }
         old.forEach { item -> dao.deleteById(item.id) }
-        return ImportResult(parsed.size, 0, old.size)
+        return Replacement(ImportResult(parsed.size, 0, old.size), old)
     }
 }

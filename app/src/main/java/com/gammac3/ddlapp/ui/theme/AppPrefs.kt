@@ -33,7 +33,9 @@ object AppPrefs {
             .firstOrNull { it.name == p.getString(KEY_FONT, null) } ?: FontMode.SERIF
     }
 
-    fun setThemeMode(mode: ThemeMode) {
+    fun setThemeMode(mode: ThemeMode, beforeChange: () -> Unit = {}) {
+        if (_themeMode.value == mode) return
+        beforeChange()
         _themeMode.value = mode
         prefs?.edit()?.putString(KEY_THEME, mode.name)?.apply()
     }

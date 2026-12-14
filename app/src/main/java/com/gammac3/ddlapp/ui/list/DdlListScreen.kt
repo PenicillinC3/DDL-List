@@ -30,6 +30,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,10 +45,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -96,13 +100,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -142,6 +148,24 @@ private val groupOrder = listOf(
     DdlGroup.OVERDUE, DdlGroup.TODAY, DdlGroup.TOMORROW,
     DdlGroup.THIS_WEEK, DdlGroup.LATER, DdlGroup.DONE,
 )
+
+private const val FilterHeaderSpaceKey = "filter_header_space"
+
+internal fun filterHeaderTop(
+    topPaddingPx: Int,
+    blockHeightPx: Int,
+    anchorOffsetPx: Int?,
+    firstVisibleItemIndex: Int,
+    firstVisibleItemScrollOffset: Int,
+): Int {
+    // Anchor offsets are relative to content padding, including while the anchor is inside it.
+    val top = topPaddingPx + when {
+        anchorOffsetPx != null -> anchorOffsetPx
+        firstVisibleItemIndex == 0 -> -firstVisibleItemScrollOffset
+        else -> return -blockHeightPx
+    }
+    return top.coerceIn(-blockHeightPx, topPaddingPx)
+}
 
 /** 组名（资源化：系统切英文后自动映射 Overdue/Today/…）。 */
 @Composable
@@ -241,9 +265,13 @@ fun DdlListScreen(
         }
     }
 
+    val filterSwipe = remember { FilterSwipeArea() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // 首页与完成统计叠放：统计页从右侧平移推入、向右滑出，首页保持在场（滚动位置与状态都不丢）
     Box(Modifier.fillMaxSize()) {
     Scaffold(
+        modifier = if (showStatistics || captureSettingsOpen) Modifier
+        else filterSwipe.detect(state.filter, rtl, viewModel::setFilter),
         snackbarHost = { SnackbarHost(postponeSnacks) },
         // 画布色铺底：磨砂层取不到像素时也只会看到画布色，不会露出主题底色
         containerColor = homeListCanvasColor(),
@@ -266,12 +294,20 @@ fun DdlListScreen(
             Modifier.fillMaxSize().padding(padding),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight()) {
+            val margins = if (showStatistics || captureSettingsOpen) Modifier
+            else Modifier.filterSwipeMargins(LocalDensity.current)
+            Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight().then(margins)) {
             val density = LocalDensity.current
             val contentLayer = rememberGraphicsLayer()
-            // 悬浮头部（标题 + 横幅 + 页签）实测高度：列表顶部内边距与磨砂条高度都用它
-            var headerPx by remember { mutableIntStateOf(0) }
+            val statusBarPx = WindowInsets.statusBars.getTop(density)
+            var headerPx by rememberSaveable(density.density, density.fontScale, statusBarPx) {
+                mutableIntStateOf(statusBarPx + with(density) { 56.dp.roundToPx() })
+            }
             val headerHeight = with(density) { headerPx.toDp() }
+            var filterHeaderPx by rememberSaveable(density.density, density.fontScale) {
+                mutableIntStateOf(with(density) { 40.dp.roundToPx() })
+            }
+            val filterHeaderHeight = with(density) { filterHeaderPx.toDp() }
             // 列表整页水平平移：跟着页签顺序决定方向（往右切从右推入，往左切从左推入）。
             // 两页同时在场、都是不透明纸面，滑到中途首尾相接——不重影、不闪空。
             // 每个档位各留一个 LazyListState：切档、进出设置页都保住滚动位置
@@ -282,7 +318,6 @@ fun DdlListScreen(
             // 印章「已盖」记录也按档位提到页面外：整页平移会重建页面组合，
             // 不提出去的话每次切换印章都会重新盖一遍。
             val stampedByFilter = remember { mutableStateMapOf<DdlFilter, Int>() }
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             // 页签切换期间逐帧唤醒头部磨砂层（水平滑动不改变列表滚动状态）
             var frameTick by remember { mutableIntStateOf(0) }
             LaunchedEffect(state.filter) {
@@ -290,7 +325,7 @@ fun DdlListScreen(
                 while (withFrameMillis { it } - start < SlideMs + 150) frameTick++
             }
             Box(
-                Modifier.fillMaxSize().drawWithContent {
+                Modifier.fillMaxSize().clipToBounds().drawWithContent {
                     // 录制列表内容与悬浮头部块，磨砂层从这里取像素重绘
                     contentLayer.record { this@drawWithContent.drawContent() }
                     drawLayer(contentLayer)
@@ -325,13 +360,18 @@ fun DdlListScreen(
                 val tombsByGroup = remember(pageTombs, now) {
                     pageTombs.groupBy { DdlGrouper.groupOf(it.row, now, zone) }
                 }
+                val pageList = listStates.getValue(pageFilter)
+                val empty = pageRows.isEmpty() && pageTombs.isEmpty()
                 LazyColumn(
                     Modifier.fillMaxSize().background(homeListCanvasColor()),
-                    state = listStates.getValue(pageFilter),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerHeight + 6.dp, bottom = 96.dp),
+                    state = pageList,
+                    contentPadding = PaddingValues(start = CardMargin, end = CardMargin, top = headerHeight, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (pageRows.isEmpty() && pageTombs.isEmpty()) {
+                    item(key = FilterHeaderSpaceKey) {
+                        Spacer(Modifier.height(filterHeaderHeight))
+                    }
+                    if (empty) {
                         item(key = "empty") {
                             Column(
                                 Modifier
@@ -442,13 +482,13 @@ fun DdlListScreen(
                                         onClick = { onEdit(item.row) },
                                         onDelete = { viewModel.delete(item.row) },
                                         onToggleDone = { viewModel.toggleDone(item.row) },
-                                        modifier = Modifier.animateItem(),
+                                        modifier = Modifier.animateItem().then(filterSwipe.exclude),
                                     )
                                     is ListItem.TombV -> TombCard(
                                         tomb = item.tomb,
                                         nowMillis = now,
                                         onUndo = { viewModel.undoTombstone(item.tomb.row.id) },
-                                        modifier = Modifier.animateItem(),
+                                        modifier = Modifier.animateItem().then(filterSwipe.exclude),
                                     )
                                 }
                             }
@@ -457,41 +497,28 @@ fun DdlListScreen(
                 }
             }
             }
-            }
-            FrostedHeader(
-                contentLayer = contentLayer,
-                headerHeight = headerHeight,
-                modifier = Modifier.align(Alignment.TopCenter),
-                invalidate = {
-                    frameTick
-                    val list = listStates.getValue(state.filter)
-                    list.firstVisibleItemIndex
-                    list.firstVisibleItemScrollOffset
-                    state.rows
-                    state.tombstones
-                },
-            ) {
-                // 标题 + 横幅 + 页签整块固定在磨砂层里：列表从下面滚过，页签不再随滚动滑走
-                Column(Modifier.fillMaxWidth().onGloballyPositioned { headerPx = it.size.height }) {
-                    Masthead(
-                        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
-                        statistics = { StatisticsEntry(onClick = { showStatistics = true }) },
-                        actions = {
-                            CaptureEntryCapsule(onClick = { captureSettingsOpen = true })
-                            // 设置入口：墨色线描齿轮（替换原来的「⋯」菜单，导入导出移进设置页）
-                            IconButton(onClick = onOpenSettings) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_settings),
-                                    contentDescription = stringResource(R.string.menu_settings),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(25.dp),
+                    // 页签和卡片一起录入磨砂取样层，且在横向切档时只保留这一个实例。
+                    val activeList = listStates.getValue(state.filter)
+                    Column(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .offset {
+                                val layout = activeList.layoutInfo
+                                val anchor = layout.visibleItemsInfo.firstOrNull { it.key == FilterHeaderSpaceKey }
+                                IntOffset(
+                                    0,
+                                    filterHeaderTop(
+                                        topPaddingPx = if (anchor == null) headerPx else layout.beforeContentPadding,
+                                        blockHeightPx = filterHeaderPx,
+                                        anchorOffsetPx = anchor?.offset,
+                                        firstVisibleItemIndex = activeList.firstVisibleItemIndex,
+                                        firstVisibleItemScrollOffset = activeList.firstVisibleItemScrollOffset,
+                                    ),
                                 )
                             }
-                        },
-                    )
-                    // 横幅与页签：与标题同一块，参与磨砂
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            .onSizeChanged { filterHeaderPx = it.height }
+                            .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         // 精确闹钟引导（Android 12+ 未授权）
@@ -549,7 +576,36 @@ fun DdlListScreen(
                             onSelect = { viewModel.setFilter(it) },
                         )
                     }
-                }
+            }
+            FrostedHeader(
+                contentLayer = contentLayer,
+                headerHeight = headerHeight,
+                modifier = Modifier.align(Alignment.TopCenter),
+                invalidate = {
+                    frameTick
+                    listStates.getValue(state.filter).layoutInfo
+                    headerPx
+                    filterHeaderPx
+                    state.rows
+                    state.tombstones
+                },
+            ) {
+                Masthead(
+                    modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().then(filterSwipe.exclude)
+                        .onSizeChanged { headerPx = it.height },
+                    statistics = { StatisticsEntry(onClick = { showStatistics = true }) },
+                    actions = {
+                        CaptureEntryCapsule(onClick = { captureSettingsOpen = true })
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = stringResource(R.string.menu_settings),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(25.dp),
+                            )
+                        }
+                    },
+                )
             }
             }
         }
@@ -638,17 +694,17 @@ private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
     // 不依赖 Row 的 padding/横向滚动在 boundsInParent 里的口径（两者口径不同线会偏）。
     var boxOrigin by remember { mutableStateOf(Offset.Zero) }
     val tabRects = remember { mutableStateMapOf<DdlFilter, Rect>() }
-    val target = tabRects[selected]
+    val target = tabRects[selected]?.translate(-boxOrigin)
     val lineLeft = remember { Animatable(0f) }
     val lineWidth = remember { Animatable(0f) }
     var lineBottom by remember { mutableFloatStateOf(0f) }
     var placed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(target, boxOrigin) {
+    LaunchedEffect(target) {
         if (target == null) return@LaunchedEffect
-        val l = target.left - boxOrigin.x
+        val l = target.left
         val w = target.width
-        lineBottom = target.bottom - boxOrigin.y
+        lineBottom = target.bottom
         if (!placed) {
             lineLeft.snapTo(l)
             lineWidth.snapTo(w)
@@ -666,8 +722,10 @@ private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .clipToBounds()
             .onGloballyPositioned { coords ->
-                val o = coords.boundsInRoot().topLeft
+                val o = coords.findRootCoordinates().localBoundingBoxOf(coords, clipBounds = false).topLeft
                 if (boxOrigin != o) boxOrigin = o
             }
             .drawBehind {
@@ -683,6 +741,7 @@ private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .selectableGroup()
                 .horizontalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -704,10 +763,12 @@ private fun FilterTabs(selected: DdlFilter, onSelect: (DdlFilter) -> Unit) {
                     modifier = Modifier
                         .onGloballyPositioned { coords ->
                             // 只在真正变化时写状态：避免每次布局都触发重组
-                            val r = coords.boundsInRoot()
+                            val r = coords.findRootCoordinates().localBoundingBoxOf(coords, clipBounds = false)
                             if (tabRects[f] != r) tabRects[f] = r
                         }
-                        .clickable(
+                        .selectable(
+                            selected = on,
+                            role = Role.Tab,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             onClick = { onSelect(f) },
@@ -1127,7 +1188,8 @@ private fun TombCard(tomb: Tombstone, nowMillis: Long, onUndo: () -> Unit, modif
 private fun OverdueSeal(count: Int, stampedSize: Int, onStamped: (Int) -> Unit) {
     // press: 0 = 起手（略大更斜未蘸墨），1 = 盖定；spring 回弹让缩放/角度越过终点形成「回压」手感
     val press = remember { Animatable(1f) }
-    LaunchedEffect(count, stampedSize) {
+    // The stamped-size write must not restart its own entrance animation.
+    LaunchedEffect(count) {
         if (count != stampedSize) {
             onStamped(count)
             press.snapTo(0f)

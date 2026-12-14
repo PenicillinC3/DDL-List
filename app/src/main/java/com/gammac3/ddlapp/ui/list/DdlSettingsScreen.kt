@@ -7,11 +7,11 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,11 +58,25 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,8 +85,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.gammac3.ddlapp.DdlApplication
 import com.gammac3.ddlapp.R
 import com.gammac3.ddlapp.data.DdlBackup
-import com.gammac3.ddlapp.ui.SlideEase
-import com.gammac3.ddlapp.ui.SlideMs
 import com.gammac3.ddlapp.ui.theme.AppPrefs
 import com.gammac3.ddlapp.ui.theme.FontMode
 import com.gammac3.ddlapp.ui.theme.LocalThemeSweep
@@ -83,6 +96,8 @@ import com.gammac3.ddlapp.ui.theme.homeListCardColor
 import com.gammac3.ddlapp.ui.theme.paperCardColor
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -158,6 +173,7 @@ fun DdlSettingsScreen(
                         scope.launch {
                             try {
                                 val r = viewModel.importJson(text, replace = false)
+                                ensureActive()
                                 toast(
                                     if (r.skipped == 0) {
                                         context.getString(R.string.toast_import_done, qty(r.affected))
@@ -168,7 +184,9 @@ fun DdlSettingsScreen(
                                         )
                                     },
                                 )
-                            } catch (t: Throwable) {
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (t: Exception) {
                                 toast(context.getString(R.string.toast_import_failed, t.message))
                             }
                         }
@@ -179,13 +197,16 @@ fun DdlSettingsScreen(
                         scope.launch {
                             try {
                                 val r = viewModel.importJson(text, replace = true)
+                                ensureActive()
                                 toast(
                                     context.getString(
                                         R.string.toast_restore_done,
                                         qty(r.affected), qty(r.discarded),
                                     )
                                 )
-                            } catch (t: Throwable) {
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (t: Exception) {
                                 toast(context.getString(R.string.toast_import_failed, t.message))
                             }
                         }
@@ -601,20 +622,14 @@ private val SegItemH = 31.dp
 private val SegGap = 1.dp
 private val SegPad = 3.dp
 
-/** 三段图标切换：手机（跟随系统）/ 太阳（浅色）/ 月亮（深色），选中块整块滑动。 */
+/** 三段图标与选中块共用同一主题状态，连点时也立即落在当前选项。 */
 @Composable
 private fun DarkModeSegmented() {
     val current by AppPrefs.themeMode.collectAsState()
     val requestTheme = LocalThemeSweep.current
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
-    // 三档各自在根坐标系里的中心，点击时现取（布局每变一次就更新）
-    val origins = remember { arrayOfNulls<Offset>(modes.size) }
     val idx = modes.indexOf(current).coerceAtLeast(0)
-    val offset by animateDpAsState(
-        targetValue = (SegItemW + SegGap) * idx,
-        animationSpec = tween(SlideMs, easing = SlideEase),
-        label = "darkThumb",
-    )
+    val offset = (SegItemW + SegGap) * idx
     Box(
         Modifier
             .clip(SegTrackShape)
@@ -630,8 +645,8 @@ private fun DarkModeSegmented() {
                 .background(paperCardColor())
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, SegThumbShape),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(SegGap)) {
-            modes.forEachIndexed { i, mode ->
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(SegGap)) {
+            modes.forEach { mode ->
                 val on = mode == current
                 val icon = when (mode) {
                     ThemeMode.SYSTEM -> R.drawable.ic_theme_phone
@@ -645,28 +660,13 @@ private fun DarkModeSegmented() {
                         ThemeMode.DARK -> R.string.settings_theme_dark
                     }
                 )
-                Box(
-                    Modifier
-                        .size(SegItemW, SegItemH)
-                        // 记下本档图标在根坐标系里的中心：扩散圆从这里起。
-                        // 早先是在分段控件自己的局部坐标里算的，直接当成整屏坐标用，
-                        // 圆就从屏幕左上角附近冒出来，不是图标处。
-                        .onGloballyPositioned { c ->
-                            origins[i] = c.localToRoot(
-                                Offset(c.size.width / 2f, c.size.height / 2f),
-                            )
-                        }
-                        .clip(SegThumbShape)
-                        .clickable {
-                            val origin = origins[i] ?: Offset.Zero
-                            if (requestTheme != null) requestTheme(mode, origin)
-                            else AppPrefs.setThemeMode(mode)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
+                ThemeOption(label, selected = on, onSelect = { origin ->
+                    if (requestTheme != null && origin != null) requestTheme(mode, origin)
+                    else AppPrefs.setThemeMode(mode)
+                }) {
                     Icon(
                         painter = painterResource(icon),
-                        contentDescription = label,
+                        contentDescription = null,
                         tint = if (on) MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp),
@@ -674,6 +674,48 @@ private fun DarkModeSegmented() {
                 }
             }
         }
+    }
+}
+
+/** Pointer taps use their own local coordinates. Keyboard and TalkBack use the option center. */
+@Composable
+private fun ThemeOption(
+    label: String,
+    selected: Boolean,
+    onSelect: (Offset?) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val latestSelect by rememberUpdatedState(onSelect)
+    val select: (Offset?) -> Unit = { point ->
+        val layout = coordinates?.takeIf { it.isAttached }
+        latestSelect(layout?.localToRoot(point ?: Offset(layout.size.width / 2f, layout.size.height / 2f)))
+    }
+    Box(
+        Modifier
+            .size(SegItemW, SegItemH)
+            .clip(SegThumbShape)
+            .onGloballyPositioned { coordinates = it }
+            .pointerInput(Unit) { detectTapGestures(onTap = select) }
+            .semantics {
+                contentDescription = label
+                role = Role.RadioButton
+                this.selected = selected
+                onClick { select(null); true }
+            }
+            .onKeyEvent {
+                when (it.key) {
+                    Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar -> {
+                        if (it.type == KeyEventType.KeyUp) select(null)
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .focusable(),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 

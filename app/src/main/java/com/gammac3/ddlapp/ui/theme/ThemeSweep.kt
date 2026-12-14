@@ -1,227 +1,275 @@
 package com.gammac3.ddlapp.ui.theme
 
-import android.graphics.Bitmap
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
+import android.util.Log
+import androidx.annotation.MainThread
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.hypot
 
-// 换肤动效：从点击处扩散的柔边圆形揭幕（A 版）。
-// 切主题前把当前整页录进一个 GraphicsLayer 并截成位图；旧帧盖在最上层，
-// 从模式图标位置扩大的柔边圆擦除旧画面，露出新主题。
-const val ThemeSweepMs = 380
+private const val ThemeSweepMs = 380
+private val ThemeSweepEase = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 
-val ThemeSweepEase = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
-
-private const val SweepSoft = 0.12f
+private const val CaptureTimeoutMs = 150L
+private const val FrameBudgetBytes = 20L * 1024 * 1024
 
 internal fun themeSweepRadius(width: Float, height: Float, origin: Offset, progress: Float): Float {
     val cx = origin.x.coerceIn(0f, width)
     val cy = origin.y.coerceIn(0f, height)
-    return maxOf(
-        kotlin.math.hypot(cx, cy),
-        kotlin.math.hypot(width - cx, cy),
-        kotlin.math.hypot(cx, height - cy),
-        kotlin.math.hypot(width - cx, height - cy),
-    ) * progress
+    return hypot(maxOf(cx, width - cx), maxOf(cy, height - cy)) * progress
 }
 
-/**
- * 由 MainActivity 持有：录旧帧、换肤、圆形扩散三步串在这里。
- * [frame] 非空时 [ThemeSweepHost] 把它画在内容之上。
- */
+/** All state belongs to the host's main thread. Captures never write theme preferences. */
 @Stable
 class ThemeSweep internal constructor(private val scope: CoroutineScope) {
-
-    internal var layer: GraphicsLayer? = null
+    private var timeline by mutableStateOf(RippleTimeline<ImageBitmap>())
+    private val jobs = mutableMapOf<Long, Job>()
+    private var nextId = 0L
+    private var contentDraw = 0L
+    private var contentLayers: List<GraphicsLayer> = emptyList()
+    private var captureLayers: List<GraphicsLayer> = emptyList()
+    private val pendingSources = mutableMapOf<Long, GraphicsLayer>()
+    private val clip = Path()
+    internal var activeLayer by mutableStateOf<GraphicsLayer?>(null)
         private set
-
-    internal var frame by mutableStateOf<ImageBitmap?>(null)
-        private set
-
-    internal var progress by mutableFloatStateOf(0f)
-        private set
-
-    internal var origin by mutableStateOf(Offset.Zero)
-        private set
-
-    private var job: Job? = null
-    // 抓帧串行化：连点时多个协程同时 toImageBitmap / 合成会互相踩，轻则黑帧重则崩
-    private val captureLock = Mutex()
-
-    /** 把当前组合的 layer 绑上来；重组换了新 layer 也会跟着更新。 */
-    internal fun bind(bindLayer: () -> GraphicsLayer) {
-        layer = bindLayer()
+    private var lastDrawnLayer: GraphicsLayer? = null
+    private var coordinates: LayoutCoordinates? = null
+    private var layoutSize = IntSize.Zero
+    internal val statusBarSource by derivedStateOf {
+        timeline.sourceAt(Offset(layoutSize.width / 2f, 0f), layoutSize)
+    }
+    internal val navigationBarSource by derivedStateOf {
+        timeline.sourceAt(Offset(layoutSize.width / 2f, layoutSize.height.toFloat()), layoutSize)
     }
 
-    /**
-     * 换肤：录当前内容 →（若涟漪还没扫完）把「此刻屏幕」合成成新帧 → 立刻换主题 →
-     * 从点击处扩散擦除。连续点击时每一击都从自己的落点重新扩散，上一轮涟漪定格进新帧，
-     * 画面不跳、请求也不会被吞。录帧失败时直接换肤，功能优先。
-     */
-    fun start(origin: Offset, apply: () -> Unit) {
-        val previousJob = job
-        job = scope.launch {
-            var applied = false
-            var baked: ImageBitmap? = null
+    internal fun updateLayout(value: LayoutCoordinates) {
+        if (layoutSize != value.size) clearRipples()
+        layoutSize = value.size
+        coordinates = value
+    }
+
+    internal fun bindLayers(content: List<GraphicsLayer>, captures: List<GraphicsLayer>) {
+        contentLayers = content
+        captureLayers = captures
+        activeLayer = content.first()
+    }
+
+    internal fun unbind() {
+        clearRipples()
+        contentLayers = emptyList()
+        captureLayers = emptyList()
+        activeLayer = null
+        coordinates = null
+        layoutSize = IntSize.Zero
+    }
+
+    internal fun onContentRecorded(layer: GraphicsLayer) {
+        lastDrawnLayer = layer
+        contentDraw++
+    }
+
+    @MainThread
+    fun start(rootOrigin: Offset, from: ThemeMode) {
+        val source = lastDrawnLayer?.takeUnless { it.isReleased } ?: return
+        val layout = coordinates?.takeIf { it.isAttached } ?: return
+        val size = source.size
+        if (size != layout.size || size.width <= 0 || size.height <= 0) return
+
+        // During one burst we only need one clean page per mode. Each click still owns
+        // its own origin and animation, even when it arrives before the next draw.
+        val shared = timeline.ripples.firstOrNull { it.sourceMode == from }
+            ?: timeline.ripples.lastOrNull { it.draw == contentDraw }
+        val draw = shared?.draw ?: contentDraw
+        val target = snapshotSize(size, FrameBudgetBytes)
+        val bytes = snapshotBytes(target.width, target.height)
+        if (!timeline.canReserve(draw, bytes, FrameBudgetBytes * ThemeMode.entries.size)) return
+        if (shared == null) {
+            val next = contentLayers.firstOrNull { it !== source && it !in pendingSources.values } ?: return
+            pendingSources[draw] = source
+            activeLayer = next
+        }
+
+        val id = ++nextId
+        val local = rootOrigin - layout.localToRoot(Offset.Zero)
+        timeline = timeline.add(ThemeRipple(
+            id = id,
+            frame = shared?.frame,
+            origin = Offset(local.x.coerceIn(0f, size.width.toFloat()), local.y.coerceIn(0f, size.height.toFloat())),
+            draw = draw,
+            reservedBytes = bytes,
+            sourceMode = from,
+        ))
+
+        // Register before starting: capture can fail or finish synchronously on the caller's stack.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            jobs[id] = coroutineContext.job
             try {
-                // 抓帧与合成串行执行；连点时后一击等前一击抓完再接手
-                val captured = captureLock.withLock {
-                    // 先把上一轮的状态读出来（取消会让它的 finally 清帧），再停掉它的动画
-                    val previous = frame
-                    val previousProgress = progress
-                    val previousOrigin = this@ThemeSweep.origin
-                    previousJob?.cancel()
-                    val content = layer?.let { runCatching { it.toImageBitmap() }.getOrNull() }
-                    when {
-                        content == null || content.width <= 0 || content.height <= 0 -> null
-                        previous != null && previous.width == content.width &&
-                            previous.height == content.height ->
-                            compositeFrame(content, previous, previousProgress, previousOrigin)
-                        else -> content
+                coroutineContext.ensureActive()
+                if (shared == null) {
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        readFrame(draw, source, target, captureLayers[from.ordinal])
                     }
                 }
-                if (captured != null) {
-                    baked = captured
-                    frame = captured
-                    progress = 0f
-                    this@ThemeSweep.origin = origin
+                animate(0f, 1f, animationSpec = tween(ThemeSweepMs, easing = ThemeSweepEase)) { value, _ ->
+                    timeline = timeline.advance(id, value)
                 }
-                apply()
-                applied = true
-                if (captured != null) {
-                    animate(0f, 1f, animationSpec = tween(ThemeSweepMs, easing = ThemeSweepEase)) { v, _ ->
-                        progress = v
-                    }
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                // 抓帧/绘制出任何意外都退回直接换肤，绝不让换肤把应用带崩
-                if (!applied) runCatching { apply() }
             } finally {
-                // 只在帧还是自己这帧时才清：被下一击顶替后不要误清新帧
-                if (baked != null && frame === baked) frame = null
+                jobs.remove(id)
+                timeline = timeline.remove(id)
             }
         }
     }
+
+    private suspend fun readFrame(draw: Long, source: GraphicsLayer, target: IntSize, scratch: GraphicsLayer) {
+        try {
+            val frame = withTimeoutOrNull(CaptureTimeoutMs) { capture(source, target, scratch) }
+            currentCoroutineContext().ensureActive()
+            if (frame != null && frame.width == target.width && frame.height == target.height) {
+                timeline = timeline.attach(draw, frame)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ThemeSweep", "换肤快照失败", e)
+        } catch (e: OutOfMemoryError) {
+            Log.w("ThemeSweep", "换肤快照内存不足", e)
+        } finally {
+            pendingSources.remove(draw)
+            // Only drop waves whose source failed. Other pages can still animate independently.
+            timeline.ripples.filter { it.draw == draw && it.frame == null }.forEach { jobs[it.id]?.cancel() }
+        }
+    }
+
+    private suspend fun capture(source: GraphicsLayer, target: IntSize, scratch: GraphicsLayer): ImageBitmap? {
+        if (source.isReleased || scratch.isReleased) return null
+        val size = source.size
+        if (size == target) return source.toImageBitmap()
+        try {
+            scratch.record(Density(1f), LayoutDirection.Ltr, target) {
+                scale(target.width.toFloat() / size.width, target.height.toFloat() / size.height, Offset.Zero) {
+                    drawLayer(source)
+                }
+            }
+            return scratch.toImageBitmap()
+        } finally {
+            if (!scratch.isReleased) scratch.record(Density(1f), LayoutDirection.Ltr, IntSize(1, 1)) {}
+        }
+    }
+
+    internal fun clearRipples() {
+        val running = jobs.values.toList()
+        jobs.clear()
+        timeline = RippleTimeline()
+        pendingSources.clear()
+        lastDrawnLayer = null
+        running.forEach(Job::cancel)
+    }
+
+    internal fun drawRipples(scope: DrawScope, live: GraphicsLayer) = with(scope) {
+        if (size.isEmpty()) return@with
+        try {
+            timeline.forEachLayer { source, reveal ->
+                if (reveal == null) {
+                    drawPage(source, live)
+                } else if (reveal.progress > 0f) {
+                    val radius = themeSweepRadius(size.width, size.height, reveal.origin, reveal.progress)
+                    clip.reset()
+                    clip.addOval(Rect(reveal.origin, radius))
+                    clipPath(clip) { drawPage(source, live) }
+                }
+            }
+        } catch (e: RuntimeException) {
+            Log.w("ThemeSweep", "换肤涟漪绘制失败", e)
+            clearRipples()
+            drawLayer(live)
+        } catch (e: OutOfMemoryError) {
+            Log.w("ThemeSweep", "换肤涟漪绘制内存不足", e)
+            clearRipples()
+            drawLayer(live)
+        }
+    }
+
+    private fun DrawScope.drawPage(source: ThemeRipple<ImageBitmap>?, live: GraphicsLayer) {
+        val frame = source?.frame
+        if (frame != null) {
+            drawImage(frame, dstSize = live.size)
+        } else {
+            // A pending readback keeps the old layer pinned until its immutable bitmap is ready.
+            drawLayer(source?.let { pendingSources[it.draw] } ?: live)
+        }
+    }
 }
 
-/** 把「内容 + 未扫完的涟漪」画成一张新位图，供下一次扩散从当前画面接着扫。 */
-private fun compositeFrame(
-    content: ImageBitmap,
-    frame: ImageBitmap,
-    eased: Float,
-    origin: Offset,
-): ImageBitmap {
-    val w = content.width
-    val h = content.height
-    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val canvas = android.graphics.Canvas(out)
-    canvas.drawBitmap(content.asAndroidBitmap(), 0f, 0f, null)
-    drawSweepOnCanvas(canvas, w.toFloat(), h.toFloat(), frame, eased, origin)
-    return out.asImageBitmap()
-}
-
-/** 换肤触发入口；设置页通过它调，避免直接改偏好绕过动效。 */
+/** Settings route theme clicks through the host with a point in root coordinates. */
 val LocalThemeSweep = staticCompositionLocalOf<((ThemeMode, Offset) -> Unit)?> { null }
 
-/**
- * 内容外包一层：把内容录进 [ThemeSweep] 的 GraphicsLayer（供 toImageBitmap 抓帧），
- * 有旧帧时再把旧帧按进度圆形扩散擦除。
- */
 @Composable
 fun ThemeSweepHost(sweep: ThemeSweep, content: @Composable () -> Unit) {
-    val layer = rememberGraphicsLayer()
-    SideEffect { sweep.bind { layer } }
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawWithContent {
-                    // 内容录进 layer，再由 drawLayer 画出来：toImageBitmap 抓到的就是这一帧。
-                    layer.record { this@drawWithContent.drawContent() }
-                    drawLayer(layer)
-                },
-        ) {
-            content()
-        }
-        val frame = sweep.frame
-        if (frame != null) {
-            Canvas(Modifier.fillMaxSize()) { drawSweep(frame, sweep.progress, sweep.origin) }
-        }
+    val contentLayers = List(ThemeMode.entries.size + 1) { rememberGraphicsLayer() }
+    val captureLayers = List(ThemeMode.entries.size) { rememberGraphicsLayer() }
+    // Lists are recreated by composition, but each rememberGraphicsLayer slot is stable.
+    // Key each layer, not the transient list wrappers, so a theme recomposition keeps animations alive.
+    DisposableEffect(*themeSweepEffectKeys(sweep, contentLayers, captureLayers)) {
+        sweep.bindLayers(contentLayers, captureLayers)
+        onDispose { sweep.unbind() }
     }
-}
-
-private fun DrawScope.drawSweep(frame: ImageBitmap, eased: Float, origin: Offset) {
-    drawIntoCanvas {
-        drawSweepOnCanvas(it.nativeCanvas, size.width, size.height, frame, eased, origin)
+    LifecycleStartEffect(sweep) {
+        onStopOrDispose { sweep.clearRipples() }
     }
-}
-
-/** 柔边圆擦除的共用实现：Compose 画布与「合成新帧」的离屏位图都走这里。 */
-private fun drawSweepOnCanvas(
-    nc: android.graphics.Canvas,
-    w: Float,
-    h: Float,
-    frame: ImageBitmap,
-    eased: Float,
-    origin: Offset,
-) {
-    if (w <= 0f || h <= 0f) return
-
-    val cx = origin.x.coerceIn(0f, w)
-    val cy = origin.y.coerceIn(0f, h)
-    val radius = themeSweepRadius(w, h, origin, eased)
-    val soft = (radius * SweepSoft).coerceAtLeast(10f)
-    val inner = (radius - soft).coerceAtLeast(0f)
-    val outer = (radius + soft).coerceAtLeast(1f)
-
-    val bmp = frame.asAndroidBitmap()
-    val save = nc.saveLayer(0f, 0f, w, h, null)
-    nc.drawBitmap(bmp, null, RectF(0f, 0f, w, h), null)
-    val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(
-            cx, cy, outer,
-            intArrayOf(0, 0, 0xFF000000.toInt(), 0xFF000000.toInt()),
-            floatArrayOf(0f, (inner / outer).coerceIn(0f, 1f), 1f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned(sweep::updateLayout)
+            .drawWithContent {
+                val surfaceLayer = sweep.activeLayer
+                if (surfaceLayer == null || surfaceLayer.isReleased) {
+                    drawContent()
+                } else {
+                    // Record the unmasked page only. Reading density from the nested record
+                    // scope can recurse through LayoutNodeDrawScope on Android.
+                    surfaceLayer.record { this@drawWithContent.drawContent() }
+                    sweep.onContentRecorded(surfaceLayer)
+                    sweep.drawRipples(this, surfaceLayer)
+                }
+            },
+    ) {
+        Box(Modifier.fillMaxSize()) { content() }
     }
-    nc.drawRect(0f, 0f, w, h, mask)
-    nc.restoreToCount(save)
 }

@@ -28,6 +28,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * 桌面小组件渲染与刷新（RemoteViews + XML 布局）。数据变动 / 应用回前台 / 提醒闹钟触发 /
@@ -38,17 +40,26 @@ import kotlinx.coroutines.launch
 object DdlWidgets {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val updateLock = Mutex()
+
+    /** Application 调用一次，同时刷新冷启动时已经安装的小组件。 */
+    fun observeFontMode(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch {
+            AppPrefs.fontMode.collect { refresh(appContext) }
+        }
+    }
 
     /** 幂等、可从任何线程调用；失败只记账（下次数据变动再刷），Log 可见便于真机诊断。 */
     fun refresh(context: Context) {
         val appContext = context.applicationContext
         scope.launch {
-            runCatching { updateAll(appContext) }
+            runCatching { updateLock.withLock { updateAll(appContext) } }
                 .onFailure { android.util.Log.w("DdlWidgets", "小组件刷新失败", it) }
         }
     }
 
-    suspend fun updateAll(context: Context) {
+    private suspend fun updateAll(context: Context) {
         // onUpdate 传进来的是受限包装上下文，直接 as? 会转型落空（R44 修复的「小组件用不了」根因）
         val app = context.applicationContext as? DdlApplication ?: return
         val manager = AppWidgetManager.getInstance(context) ?: return

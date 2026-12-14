@@ -3,6 +3,9 @@ package com.gammac3.ddlapp.data
 import com.gammac3.ddlapp.logic.TriggerPoint
 import com.gammac3.ddlapp.notify.AlarmScheduler
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -18,6 +21,7 @@ import org.junit.Test
 class DdlRepositoryTest {
 
     private class FakeDdlDao : DdlDao {
+        var beforeReplace: suspend () -> Unit = {}
         private val store = LinkedHashMap<Long, DdlEntity>()
         private val flow = MutableStateFlow<List<DdlEntity>>(emptyList())
         private val completions = LinkedHashMap<Long, DdlCompletion>()
@@ -38,6 +42,10 @@ class DdlRepositoryTest {
         override suspend fun byId(id: Long): DdlEntity? = store[id]
         override suspend fun allActive(): List<DdlEntity> = store.values.filter { !it.isDone }
         override suspend fun all(): List<DdlEntity> = store.values.toList()
+        override suspend fun replaceFromBackup(items: List<DdlEntity>): DdlBackup.Replacement {
+            beforeReplace()
+            return DdlBackup.importReplace(this, items)
+        }
         override fun observeCompletionEvents(): Flow<List<DdlCompletion>> = completionFlow
         override suspend fun updateDone(id: Long, done: Boolean): Int {
             val entity = store[id] ?: return 0
@@ -54,16 +62,83 @@ class DdlRepositoryTest {
     private class FakeAlarmScheduler : AlarmScheduler {
         val scheduled = ConcurrentHashMap<Long, MutableList<TriggerPoint>>()
         val cancelled = mutableListOf<Long>()
-        override fun reschedule(ddlId: Long, title: String, triggers: List<TriggerPoint>) {
+        val cancelledLeads = mutableListOf<Pair<Long, List<Long>>>()
+        override fun schedule(ddlId: Long, triggers: List<TriggerPoint>) {
             scheduled[ddlId] = triggers.toMutableList()
         }
-        override fun cancelAll(ddlId: Long) { cancelled.add(ddlId); scheduled.remove(ddlId) }
+        override fun cancelAll(ddlId: Long, leads: List<Long>) {
+            cancelled.add(ddlId)
+            cancelledLeads.add(ddlId to leads)
+            scheduled[ddlId]?.removeAll { it.leadMinutes == 0L || it.leadMinutes in leads }
+            if (scheduled[ddlId].isNullOrEmpty()) scheduled.remove(ddlId)
+        }
         override fun canScheduleExact(): Boolean = true
     }
 
     private val now = 200_000_000_000L
     private fun newEntity(deadline: Long, leads: List<Long> = listOf(5L), done: Boolean = false, id: Long = 0) =
         DdlEntity(id, "t", "", deadline, leads, done, now)
+
+    @Test
+    fun `修改移除自定义提前量并忽略已经排队的旧通知`() = runBlocking {
+        val dao = FakeDdlDao()
+        val scheduler = FakeAlarmScheduler()
+        val repo = DdlRepository(dao, scheduler) { now }
+        val deadline = now + 3_600_000L
+        val id = repo.upsert(newEntity(deadline, listOf(10L)))
+        val oldTrigger = deadline - 600_000L
+        assertEquals("t", repo.reminderTitle(id, 10L, oldTrigger))
+
+        repo.upsert(newEntity(deadline + 60_000L, listOf(5L), id = id))
+
+        assertTrue(scheduler.cancelledLeads.last().second.contains(10L))
+        assertEquals(listOf(5L, 0L), scheduler.scheduled.getValue(id).map(TriggerPoint::leadMinutes))
+        assertNull(repo.reminderTitle(id, 10L, oldTrigger))
+        assertNull(repo.reminderTitle(id, 0L, deadline))
+    }
+
+    @Test
+    fun `完成静音与删除后不再送达已排队的自定义提醒`() = runBlocking {
+        val dao = FakeDdlDao()
+        val scheduler = FakeAlarmScheduler()
+        val repo = DdlRepository(dao, scheduler) { now }
+        val entry = newEntity(now + 3_600_000L, listOf(10L))
+        val id = repo.upsert(entry)
+        repo.setDone(id, true)
+        assertNull(repo.reminderTitle(id, 10L, null))
+        assertNull(scheduler.scheduled[id])
+
+        repo.upsert(entry.copy(id = id, muted = true))
+        assertNull(repo.reminderTitle(id, 10L, null))
+        repo.upsert(entry.copy(id = id))
+        repo.delete(id)
+        assertNull(repo.reminderTitle(id, 10L, null))
+        assertNull(scheduler.scheduled[id])
+    }
+
+    @Test
+    fun `确认覆盖后离开设置仍完成数据库和闹钟替换`() = runBlocking {
+        val dao = FakeDdlDao()
+        val scheduler = FakeAlarmScheduler()
+        val repo = DdlRepository(dao, scheduler) { now }
+        val oldId = repo.upsert(newEntity(now + 3_600_000L, listOf(10L)))
+        val replacement = newEntity(now + 7_200_000L, listOf(20L)).copy(title = "恢复项")
+        val started = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        dao.beforeReplace = {
+            started.complete(Unit)
+            resume.await()
+        }
+        val import = launch { repo.importBackup(DdlBackup.toJson(listOf(replacement), now), replace = true) }
+        started.await()
+        import.cancel()
+        resume.complete(Unit)
+        import.join()
+
+        assertEquals("恢复项", dao.all().single().title)
+        assertNull(scheduler.scheduled[oldId])
+        assertEquals(listOf(20L, 0L), scheduler.scheduled.values.single().map(TriggerPoint::leadMinutes))
+    }
 
     @Test
     fun `新增后按未来触发点重排`() = runBlocking {
@@ -220,5 +295,38 @@ class DdlRepositoryTest {
         assertTrue(sch.scheduled.containsKey(jiadaId))
         assertFalse(sch.scheduled.containsKey(yidaId))
         assertFalse(sch.scheduled.containsKey(bingdaId))
+    }
+
+    @Test
+    fun `覆盖导入会取消已移除条目的旧闹钟`() = runBlocking {
+        val dao = FakeDdlDao(); val sch = FakeAlarmScheduler()
+        val repo = DdlRepository(dao, sch) { now }
+        val removedId = repo.upsert(newEntity(now + 3_600_000L).copy(title = "旧条目"))
+        val json = DdlBackup.toJson(
+            listOf(DdlEntity(0, "新条目", "", now + 7_200_000L, listOf(5L), false, now)),
+            now,
+        )
+
+        repo.importBackup(json, replace = true)
+
+        assertTrue(sch.cancelled.contains(removedId))
+        assertFalse(sch.scheduled.containsKey(removedId))
+        assertEquals(setOf("新条目"), dao.all().map { it.title }.toSet())
+    }
+
+    @Test
+    fun `覆盖导入空备份也会取消旧闹钟`() = runBlocking {
+        val dao = FakeDdlDao(); val sch = FakeAlarmScheduler()
+        val repo = DdlRepository(dao, sch) { now }
+        val removedId = repo.upsert(newEntity(now + 3_600_000L).copy(title = "旧条目"))
+        val emptyBackup = DdlBackup.toJson(emptyList(), now)
+
+        val result = repo.importBackup(emptyBackup, replace = true)
+
+        assertEquals(0, result.affected)
+        assertEquals(1, result.discarded)
+        assertTrue(sch.cancelled.contains(removedId))
+        assertFalse(sch.scheduled.containsKey(removedId))
+        assertTrue(dao.all().isEmpty())
     }
 }

@@ -178,7 +178,7 @@ class DdlBackupTest {
         assertEquals(1, r.skipped)
     }
 
-    // ---- 覆盖（先插新再清旧，中途炸不零收） ----
+    // ---- 覆盖 ----
 
     @Test
     fun `覆盖写入全部并清掉原有`() = runBlocking {
@@ -186,10 +186,11 @@ class DdlBackupTest {
         dao.insert(e(id = 1, title = "旧一", deadline = now + 3))
         dao.insert(e(id = 2, title = "旧二", deadline = now + 4))
         val parsed = listOf(e(title = "新一", deadline = now + 1), e(title = "新二", deadline = now + 2, done = true, muted = true))
-        val r = DdlBackup.importReplace(dao, parsed)
+        val (r, removed) = dao.replaceFromBackup(parsed)
         assertEquals(2, r.affected)
         assertEquals(0, r.skipped)
         assertEquals(2, r.discarded)
+        assertEquals(listOf(1L, 2L), removed.map(DdlEntity::id))
         assertEquals(setOf("新一", "新二"), dao.all().map { it.title }.toSet())
         assertEquals(true, dao.all().any { it.title == "新二" && it.isDone && it.muted })
     }
@@ -197,7 +198,7 @@ class DdlBackupTest {
     @Test
     fun `覆盖到空库等于纯导入`() = runBlocking {
         val dao = FakeDdlDao()
-        val r = DdlBackup.importReplace(dao, listOf(e(title = "甲", deadline = 1), e(title = "乙", deadline = 2)))
+        val (r) = dao.replaceFromBackup(listOf(e(title = "甲", deadline = 1), e(title = "乙", deadline = 2)))
         assertEquals(2, r.affected)
         assertEquals(0, r.discarded)
     }

@@ -33,6 +33,14 @@ interface DdlDao {
     @Query("SELECT * FROM ddls")
     suspend fun all(): List<DdlEntity>
 
+    @Transaction
+    suspend fun appendFromBackup(items: List<DdlEntity>): DdlBackup.ImportResult =
+        DdlBackup.importAppend(this, items)
+
+    @Transaction
+    suspend fun replaceFromBackup(items: List<DdlEntity>): DdlBackup.Replacement =
+        DdlBackup.importReplace(this, items)
+
     @Query("SELECT * FROM completion_events ORDER BY completedAt")
     fun observeCompletionEvents(): Flow<List<DdlCompletion>>
 

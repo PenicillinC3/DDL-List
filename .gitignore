@@ -13,6 +13,12 @@ captures/
 /dist/
 /brag-output/
 /参考/
+# Local temporary files and legacy build artifacts
+/.tmp/
+/.gradle-user/
+/.kotlin/
+/.personal-build-1.23.35/
+/.personal-build-1.23.35.tar
 # 界面预览：本地开发用，不入库（含字体副本与截图）
 /preview/
 # Python 字体管线缓存
@@ -21,3 +27,5 @@ ddl-list.json
 .claude/
 # Claude 本地指引，不入库
 CLAUDE.md
+HANDOVER.md
+AGENTS.md

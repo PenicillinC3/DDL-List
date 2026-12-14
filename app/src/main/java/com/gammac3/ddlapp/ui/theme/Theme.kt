@@ -110,14 +110,19 @@ private val DarkColors = darkColorScheme(
 )
 
 @Composable
-fun DdlAppTheme(content: @Composable () -> Unit) {
-    val themeMode by AppPrefs.themeMode.collectAsState()
+internal fun ThemeMode.isDark(): Boolean = when (this) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
+@Composable
+fun DdlAppTheme(
+    themeMode: ThemeMode = AppPrefs.themeMode.collectAsState().value,
+    content: @Composable () -> Unit,
+) {
     val fontMode by AppPrefs.fontMode.collectAsState()
-    val dark = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+    val dark = themeMode.isDark()
     CompositionLocalProvider(LocalFontMode provides fontMode) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,

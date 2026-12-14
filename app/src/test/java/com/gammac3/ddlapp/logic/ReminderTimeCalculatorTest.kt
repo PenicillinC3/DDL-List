@@ -10,6 +10,15 @@ class ReminderTimeCalculatorTest {
     private val now = 200_000_000_000L // 任意「现在」
 
     @Test
+    fun `异常导入的提前量不会生成溢出或到期后的触发点`() {
+        val deadline = now + 60_000L
+        assertEquals(
+            listOf(TriggerPoint(0L, deadline)),
+            ReminderTimeCalculator.futureTriggers(deadline, listOf(-1L, Long.MAX_VALUE), now),
+        )
+    }
+
+    @Test
     fun `到期时刻本身被排入（lead 0）`() {
         val deadline = now + 10 * 60_000L
         val triggers = ReminderTimeCalculator.futureTriggers(deadline, emptyList(), now)

@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gammac3.ddlapp.model.DdlRow
@@ -37,6 +39,7 @@ import com.gammac3.ddlapp.ui.theme.LocalThemeSweep
 import com.gammac3.ddlapp.ui.theme.ThemeMode
 import com.gammac3.ddlapp.ui.theme.ThemeSweep
 import com.gammac3.ddlapp.ui.theme.ThemeSweepHost
+import com.gammac3.ddlapp.ui.theme.isDark
 
 class MainActivity : ComponentActivity() {
 
@@ -53,13 +56,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val scope = rememberCoroutineScope()
             val sweep = remember { ThemeSweep(scope) }
-            DdlAppTheme {
-                // 设置页点深色模式时走这里：录当前帧、立刻换主题、从点击位置扩散揭幕；
-                // 连续点击时每一击都从自己的落点重新扩散，上一轮涟漪定格进新帧。
+            val mode by AppPrefs.themeMode.collectAsStateWithLifecycle()
+            val bars = remember { WindowCompat.getInsetsController(window, window.decorView) }
+            val statusDark = (sweep.statusBarSource ?: mode).isDark()
+            val navigationDark = (sweep.navigationBarSource ?: mode).isDark()
+            SideEffect {
+                bars.isAppearanceLightStatusBars = !statusDark
+                bars.isAppearanceLightNavigationBars = !navigationDark
+            }
+            DdlAppTheme(mode) {
                 val requestThemeWithSweep: (ThemeMode, Offset) -> Unit = { mode, origin ->
-                    if (AppPrefs.themeMode.value != mode) {
-                        sweep.start(origin) { AppPrefs.setThemeMode(mode) }
-                    }
+                    // 抓取已经绘制的旧主题。偏好在同一次点击里写入，不等待异步结果。
+                    AppPrefs.setThemeMode(mode) { sweep.start(origin, AppPrefs.themeMode.value) }
                 }
                 CompositionLocalProvider(LocalThemeSweep provides requestThemeWithSweep) {
                     ThemeSweepHost(sweep) {

@@ -68,8 +68,8 @@ class DdlListViewModelTest {
 
     private class FakeScheduler : AlarmScheduler {
         val scheduled = ConcurrentHashMap<Long, List<TriggerPoint>>()
-        override fun reschedule(ddlId: Long, title: String, triggers: List<TriggerPoint>) { scheduled[ddlId] = triggers }
-        override fun cancelAll(ddlId: Long) { scheduled.remove(ddlId) }
+        override fun schedule(ddlId: Long, triggers: List<TriggerPoint>) { scheduled[ddlId] = triggers }
+        override fun cancelAll(ddlId: Long, leads: List<Long>) { scheduled.remove(ddlId) }
         override fun canScheduleExact(): Boolean = true
     }
 
@@ -158,6 +158,16 @@ class DdlListViewModelTest {
         assertEquals(setOf("活跃"), rows.filter { DdlFilter.ACTIVE.accepts(it) }.map { it.title }.toSet())
         assertEquals(setOf("已完"), rows.filter { DdlFilter.DONE.accepts(it) }.map { it.title }.toSet())
         assertEquals(2, rows.count { DdlFilter.ALL.accepts(it) })
+    }
+
+    @Test
+    fun `连续切换筛选最终停在最后一个页签`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.setFilter(DdlFilter.ALL)
+        vm.setFilter(DdlFilter.ACTIVE)
+        vm.setFilter(DdlFilter.DONE)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(DdlFilter.DONE, vm.uiState.value.filter)
     }
 
     @Test
